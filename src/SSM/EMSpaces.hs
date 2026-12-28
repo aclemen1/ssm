@@ -16,6 +16,7 @@ module SSM.EMSpaces
   , cpSpace
   , attachMooreToCP
   , changC4
+  , rpTruncated
   , cocycleToTwistingOperator
   ) where
 
@@ -565,6 +566,30 @@ changC4 r
   | otherwise =
       let sp = attachMooreToCP 2 (bit r)
       in sp { ssName = "C_4^" ++ show r }
+
+-- | Truncated real projective space RP^b / RP^a (1 <= a < b) as an exact subquotient
+--   of K(Z/2, 1) with ONLY (b - a + 1) non-degenerate simplices total!
+--   - rpTruncated 2 5 = RP^5 / RP^2 =~ C_5^1 (4 simplices!)
+--   - rpTruncated 2 6 = RP^6 / RP^2 =~ C_5^{1,1} (4-cell Chang complex, 5 simplices!)
+--   - rpTruncated 2 7 = RP^7 / RP^2 (5-cell A_3^4 complex, 6 simplices!)
+--   - rpTruncated 1 4 = RP^4 / RP^1 (n=2 unstable complex, 4 simplices!)
+rpTruncated :: Int -> Int -> SimplicialSet
+rpTruncated a b
+  | a < 1 || b <= a = error "rpTruncated: require 1 <= a < b"
+  | otherwise =
+      let k2 = abSS (kzm1 2)
+          bp = ssBasepoint k2
+          basisFn d
+            | d == 0            = [bp]
+            | d > a && d <= b   = [GBar (replicate d 1)]
+            | otherwise         = []
+          faceFn i dim g =
+            let AbSm dg f = ssFace k2 i dim g
+                fDim      = (dim - 1) - popCount dg
+            in if fDim > 0 && fDim <= a
+               then AbSm (bit (dim - 1) - 1) bp
+               else AbSm dg f
+      in mkSimplicialSet ("RP^" ++ show b ++ "/RP^" ++ show a) faceFn (Just basisFn) bp
 
 -- ---------------------------------------------------------------------------
 -- 5. Universal simplicial twisting operator tau_tilde : B_q -> K(G, m-1)_{q-1}

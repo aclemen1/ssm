@@ -48,3 +48,11 @@ import EffectiveHomology.Certificates.CertSigmaCP3_2loc_8
 import EffectiveHomology.Certificates.CertSigmaCP3_3loc
 import EffectiveHomology.Certificates.CertCP3m3_3loc_6
 import EffectiveHomology.Certificates.CertSigmaCP3m3_3loc_7
+import EffectiveHomology.Certificates.CertCP3m2_5
+import EffectiveHomology.Certificates.CertCP3m3_6
+import EffectiveHomology.Certificates.CertCP3m4_5
+import EffectiveHomology.Certificates.CertCP3m5_6
+import EffectiveHomology.Certificates.CertC5_1_1
+import EffectiveHomology.Certificates.CertRP7_2
+import EffectiveHomology.Certificates.CertRP4_1
+import EffectiveHomology.Certificates.CertRP5_1

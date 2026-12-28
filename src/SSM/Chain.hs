@@ -471,13 +471,13 @@ bpl red deltaTop mNewTop =
   (mkReduction newTop newBot fPert gPert hPert)
     { redFDenom = memo1 $ \q ->
         let hMax = foldl' lcm 1 [ redHDenom red k | k <- [0 .. q] ]
-        in if hMax == 1 then redFDenom red q else redFDenom red q * (hMax ^ (q + 1))
+        in if hMax == 1 then redFDenom red q else redFDenom red q * hMax
     , redGDenom = memo1 $ \q ->
         let hMax = foldl' lcm 1 [ redHDenom red k | k <- [0 .. q] ]
-        in if hMax == 1 then redGDenom red q else redGDenom red q * (hMax ^ (q + 1))
+        in if hMax == 1 then redGDenom red q else redGDenom red q * hMax
     , redHDenom = memo1 $ \q ->
         let hMax = foldl' lcm 1 [ redHDenom red k | k <- [0 .. q] ]
-        in if hMax == 1 then 1 else hMax ^ (q + 2)
+        in if hMax == 1 then 1 else hMax
     }
   where
     newTop = case mNewTop of

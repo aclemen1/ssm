@@ -7,7 +7,7 @@ import GHC.Clock (getMonotonicTime)
 import SSM.Cartan
 import SSM.Certificate
 import SSM.Chain (ZLoc, basisOf, homologyOf, morseReduceEffective, redBot)
-import SSM.EMSpaces (attachMooreToCP, changC4, cpSpace)
+import SSM.EMSpaces (attachMooreToCP, changC4, cpSpace, rpTruncated)
 import SSM.SNF
 import SSM.Simplicial
 import SSM.Whitehead
@@ -124,6 +124,12 @@ main = do
       in do
         inspectSpace sp (2 * k + s)
         runCustom sp (2 + s) maxK flags ("cert_S" ++ show s ++ "CP" ++ show k ++ "m" ++ show m ++ "_" ++ show maxK)
+    ("rp-trunc":aStr:bStr:sStr:maxStr:flags) ->
+      let a = read aStr; b = read bStr; s = read sStr; maxK = read maxStr
+          sp = iterate suspend (rpTruncated a b) !! s
+      in do
+        inspectSpace sp (b + s)
+        runCustom sp (a + 1 + s) maxK flags ("cert_S" ++ show s ++ "RP" ++ show b ++ "_" ++ show a ++ "_" ++ show maxK)
     ["chang"] -> do
       -- 1. Calibration Jin & Zhu (2024, arXiv:2402.11226)
       let c5eta  = suspend (cpSpace 2)

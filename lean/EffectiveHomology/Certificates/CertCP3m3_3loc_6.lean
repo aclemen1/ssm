@@ -13,7 +13,7 @@ namespace EffectiveHomology.Certificates
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 200000
 
-def cert_S0CP3m3_6 : WhiteheadCert :=
+def cert_S0CP3m3_3loc_6 : WhiteheadCert :=
   { spaceName := "CP^3_cup_3"
   , pLocal    := some 3
   , stages    :=
@@ -185,7 +185,7 @@ def cert_S0CP3m3_6 : WhiteheadCert :=
     ]
   }
 
-theorem cert_S0CP3m3_6_valid : cert_S0CP3m3_6.isValid = true := by
+theorem cert_S0CP3m3_3loc_6_valid : cert_S0CP3m3_3loc_6.isValid = true := by
   decide
 
 end EffectiveHomology.Certificates

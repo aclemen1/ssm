@@ -60,10 +60,13 @@ Given a 1-connected simplicial set $X$ (spheres $S^n$, Moore spaces $M(\mathbb{Z
 | $C_5^\eta = \Sigma\mathbb{C}P^2$ (2-local, up to $n+5$) | $\pi_3..\pi_8 = \mathbb{Z}, 0, \mathbb{Z}, \mathbb{Z}/2, \mathbb{Z}, \mathbb{Z}/2 \oplus \mathbb{Z}/4$ | `CertC5eta_2loc.lean` |
 | $C_5^1 = M(\mathbb{Z}/2,3)\cup_{i_3\eta} e^5$ (2-local, Jin–Zhu 2024 check) | $\pi_3..\pi_6 = \mathbb{Z}/2, 0, \mathbb{Z}/2 \oplus \mathbb{Z}, \mathbb{Z}/2 \oplus \mathbb{Z}/4$ | `CertC5_1_2loc.lean` |
 | $C_5^2 = M(\mathbb{Z}/4,3)\cup_{i_3\eta} e^5$ (2-local, Jin–Zhu 2024 check) | $\pi_3..\pi_6 = \mathbb{Z}/4, 0, \mathbb{Z}/2 \oplus \mathbb{Z}, (\mathbb{Z}/2)^2 \oplus \mathbb{Z}/4$ | `CertC5_2_2loc.lean` |
+| $C_5^{1,1} = \mathbb{R}P^6/\mathbb{R}P^2$ (4-cell Chang, 5 simplices, integral) | $\pi_3..\pi_6 = \mathbb{Z}/2, 0, \mathbb{Z}/2, (\mathbb{Z}/2)^2$ | `CertC5_1_1.lean` |
+| $\mathbb{R}P^7/\mathbb{R}P^2$, $\mathbb{R}P^4/\mathbb{R}P^1$, $\mathbb{R}P^5/\mathbb{R}P^1$ (4–6 simplices, integral) | $\pi_6(\mathbb{R}P^7/\mathbb{R}P^2) = \mathbb{Z}/2$, $\pi_5(\mathbb{R}P^4/\mathbb{R}P^1) = (\mathbb{Z}/2)^2$, $\pi_5(\mathbb{R}P^5/\mathbb{R}P^1) = \mathbb{Z}/2 \oplus \mathbb{Z}$ | `CertRP7_2.lean`, `CertRP4_1.lean`, `CertRP5_1.lean` |
 | $\Sigma\mathbb{C}P^3$ (2-local + 3-local $\implies$ integral) | $\pi_3..\pi_8 = \mathbb{Z}, 0, \mathbb{Z}, 0, \mathbb{Z}^2, \mathbb{Z}/2 \oplus \mathbb{Z}/24$ | `CertSigmaCP3_2loc_8.lean`, `CertSigmaCP3_3loc.lean` |
 | $\mathbb{C}P^3 \cup_{3 i_2} e^3$ (3-local, $\mathbf{A}_2^4$, $\mathcal{P}^1 \neq 0$) | $\pi_2..\pi_6 = \mathbb{Z}/3, 0, \mathbb{Z}, 0, \mathbb{Z}/3 \oplus \mathbb{Z}$ | `CertCP3m3_3loc_6.lean` |
 | $\Sigma(\mathbb{C}P^3 \cup_{3 i_2} e^3)$ (3-local, $\simeq_{(3)} S^5 \vee (M(\mathbb{Z}/3,3)\cup_{i_3\alpha_1} e^7)$) | $\pi_3..\pi_7 = \mathbb{Z}/3, 0, \mathbb{Z}, \mathbb{Z}/3, (\mathbb{Z}/3)^2 \oplus \mathbb{Z}$ | `CertSigmaCP3m3_3loc_7.lean` |
-| $X_m = \mathbb{C}P^2 \cup_{m i_2} e^3$ ($m = 2, 3, 4, 5, 7, 8, 9$, integral) | $\pi_5(X_m) = \mathbb{Z}/2^{\epsilon(m)} \oplus \mathbb{Z}/(\gcd(3,m)\cdot m^2)$ (e.g. $\mathbb{Z}/54, \mathbb{Z}/486, (\mathbb{Z}/2)^2\oplus\mathbb{Z}/64$) | `CertC4_1.lean` .. `CertCP2m9_5.lean` |
+| $X_m = \mathbb{C}P^2 \cup_{m i_2} e^3$ ($m = 2, 3, 4, 5, 7, 8, 9$, integral) | $\pi_5(X_m) \cong (\mathbb{Z}/2)^{\epsilon(m)} \oplus \mathbb{Z}/(\gcd(3,m)\cdot m^2)$ (e.g. $\mathbb{Z}/54, \mathbb{Z}/486, (\mathbb{Z}/2)^2\oplus\mathbb{Z}/64$) | `CertC4_1.lean` .. `CertCP2m9_5.lean` |
+| $Y_m = \mathbb{C}P^3 \cup_{m i_2} e^3$ ($m = 2, 3, 4, 5$, integral) | $\pi_5(Y_m) = \mathbb{Z}/2$ (odd) / $(\mathbb{Z}/2)^2$ (even); $\pi_6(Y_3) = \mathbb{Z}/6 \oplus \mathbb{Z}$, $\pi_6(Y_5) = \mathbb{Z}/2 \oplus \mathbb{Z}$ | `CertCP3m2_5.lean` .. `CertCP3m5_6.lean` |
 
 ---
 
@@ -78,6 +81,7 @@ cabal run ssm -- moore 4 3 6 --p-local 2
 cabal run ssm -- cp 3 7
 cabal run ssm -- susp-cp 3 1 8 --p-local 2
 cabal run ssm -- cp-moore 2 9 0 5
+cabal run ssm -- rp-trunc 2 6 0 6
 cabal run ssm -- cartan
 ```
 (Or directly with `ghc -O2 -isrc -iapp app/Main.hs -o ssm-bin`.)
@@ -87,7 +91,7 @@ cabal run ssm -- cartan
 cd lean
 lake build
 ```
-All **104 Lake jobs** (10 theory modules + 4 end-to-end simplicial witnesses + 36 SNF certificates) compile with **0 errors, 0 warnings, 0 `sorry`, and 0 `native_decide`**.
+All **120 Lake jobs** (10 theory modules + 4 end-to-end simplicial witnesses + 44 SNF certificates) compile with **0 errors, 0 warnings, 0 `sorry`, and 0 `native_decide`**.
 
 ---
 
