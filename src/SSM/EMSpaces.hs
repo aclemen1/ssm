@@ -14,6 +14,8 @@ module SSM.EMSpaces
   , EMOracle (..)
   , mkEMOracle
   , cpSpace
+  , attachMooreToCP
+  , changC4
   , cocycleToTwistingOperator
   ) where
 
@@ -507,6 +509,62 @@ cpSpace k
            (ssFace ssKz2)
            (Just basisFn)
            (ssBasepoint ssKz2)
+
+-- | Attach a Moore 3-cell of degree m >= 2 onto the generating 2-sphere e_1 of CP^k:
+--   attachMooreToCP k m = CP^k cup_{m * i_2} e^3.
+--   - k = 2, m = 2^r: unstable Chang complex C_4^r = M(Z/2^r, 2) cup_{i_2 eta} e^4.
+--     Suspending once gives the elementary Chang complex C_5^r = M(Z/2^r, 3) cup_{i_3 eta} e^5!
+--   - k = 3, m = 3:   3-torsion A_2^4 complex with P^1 /= 0; suspending once gives
+--     Sigma(CP^3 cup_{3 i_2} e^3) =~_(3) S^5 v (M(Z/3, 3) cup_{i_3 alpha_1} e^7)!
+attachMooreToCP :: Int -> Int -> SimplicialSet
+attachMooreToCP k m
+  | k < 1 || m < 2 = error "attachMooreToCP: require k >= 1, m >= 2"
+  | otherwise =
+      let cpk = cpSpace k
+          bp  = ssBasepoint cpk
+          -- Generating 2-simplex e_1 of CP^k = GWBar [AbSm 0 (GBar [1]), AbSm 0 (GBar [])]
+          e1  = GWBar [AbSm 0 (GBar [1]), AbSm 0 (GBar [])]
+          tagA j = 20000 + j   -- j = 2..m-1 (a_1 is e1!)
+          tagB j = 30000 + j   -- j = 1..m-1
+          aSimp 1 = e1
+          aSimp j = GBase (tagA j)
+          degen1  = 1 :: Int   -- s_0(*) in dim 1
+          degen2  = 3 :: Int   -- s_1 s_0(*) in dim 2
+
+          basisFn d =
+            let baseCP = case ssBasis cpk of
+                  Just bf -> bf d
+                  Nothing -> []
+            in case d of
+                 2 -> baseCP ++ [ GBase (tagA j) | j <- [2 .. m - 1] ]
+                 3 -> baseCP ++ [ GBase (tagB j) | j <- [1 .. m - 1] ]
+                 _ -> baseCP
+
+          faceFn i dim g = case g of
+            GBase tag
+              | dim == 2 && tag >= 20000 && tag < 30000 -> AbSm degen1 bp
+              | dim == 3 && tag >= 30000 ->
+                  let j = tag - 30000
+                  in if j < m - 1
+                     then case i of
+                            0 -> AbSm 0 e1
+                            1 -> AbSm 0 (aSimp (j + 1))
+                            2 -> AbSm 0 (aSimp j)
+                            _ -> AbSm degen2 bp
+                     else case i of
+                            0 -> AbSm 0 e1
+                            2 -> AbSm 0 (aSimp (m - 1))
+                            _ -> AbSm degen2 bp
+            _ -> ssFace cpk i dim g
+      in mkSimplicialSet ("CP^" ++ show k ++ "_cup_" ++ show m) faceFn (Just basisFn) bp
+
+-- | Unstable Chang-type 3-cell complex C_4^r = CP^2 cup_{2^r * i_2} e^3 = M(Z/2^r, 2) cup_{i_2 eta} e^4.
+changC4 :: Int -> SimplicialSet
+changC4 r
+  | r < 1     = error "changC4: require r >= 1"
+  | otherwise =
+      let sp = attachMooreToCP 2 (bit r)
+      in sp { ssName = "C_4^" ++ show r }
 
 -- ---------------------------------------------------------------------------
 -- 5. Universal simplicial twisting operator tau_tilde : B_q -> K(G, m-1)_{q-1}

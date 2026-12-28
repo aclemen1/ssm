@@ -95,6 +95,7 @@ fmtGmsm (GWBar xs)     = "(Gmsm.wbar [" ++ intercalate ", " (map fmtAbSm xs) ++ 
 fmtGmsm (GCrPr a b)    = "(Gmsm.crpr " ++ fmtAbSm a ++ " " ++ fmtAbSm b ++ ")"
 fmtGmsm (GWedgeL _)    = "(Gmsm.base 0)" -- wedge witnesses use SNF cert
 fmtGmsm (GWedgeR _)    = "(Gmsm.base 0)"
+fmtGmsm (GSusp _)      = "(Gmsm.base 0)"
 
 fmtAbSm :: AbSm -> String
 fmtAbSm (AbSm d g) = "(AbSm.mk " ++ show d ++ " " ++ fmtGmsm g ++ ")"

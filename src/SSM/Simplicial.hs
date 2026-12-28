@@ -20,6 +20,7 @@ module SSM.Simplicial
   , sphere
   , mooreSpace
   , wedge
+  , suspend
   , cartesianProduct
     -- * Eilenberg-Zilber and twisted Eilenberg-Zilber reductions (polymorphic in Coeff r)
   , ezReduction
@@ -245,6 +246,34 @@ wedge x y =
         else map GWedgeL (filter (/= bpX) (bx dim))
           ++ map GWedgeR (filter (/= bpY) (by dim))
       _ -> Nothing
+
+-- | Reduced simplicial suspension Sigma X = CX / X (zero simplex blow-up!).
+--   For any reduced 1-connected simplicial set X, (Sigma X)_q = { sigma(x) : x in X_{q-1} \ {*} }
+--   with d_0(sigma(x)) = s_{all}(*) and d_i(sigma(x)) = s_{dgop << 1}(sigma(d_{i-1}(x))) for i >= 1.
+suspend :: SimplicialSet -> SimplicialSet
+suspend x =
+  mkSimplicialSet
+    ("Sigma(" ++ ssName x ++ ")")
+    faceFn
+    basisFn
+    (GBase 0)
+  where
+    bpX = ssBasepoint x
+    faceFn i dim (GSusp gx)
+      | i == 0    = AbSm (bit (dim - 1) - 1) (GBase 0)
+      | otherwise =
+          let AbSm d fy = ssFace x (i - 1) (dim - 1) gx
+          in if fy == bpX
+             then AbSm (bit (dim - 1) - 1) (GBase 0)
+             else AbSm (d `shiftL` 1) (GSusp fy)
+    faceFn _ _ g = error ("suspend.face: unexpected " ++ show g)
+
+    basisFn = case ssBasis x of
+      Just bx -> Just $ \dim ->
+        if dim == 0
+        then [GBase 0]
+        else map GSusp (filter (/= bpX) (bx (dim - 1)))
+      Nothing -> Nothing
 
 cartesianProduct :: SimplicialSet -> SimplicialSet -> SimplicialSet
 cartesianProduct x y =

@@ -101,10 +101,11 @@ killCyclicSummand oracle b redB m summand maxDeg checkD2 runMorse
           coc    = summandCocycle summand
           cocMap = M.fromList (zip [0 :: Int ..] coc)
 
+          scaleD = if modVal == 0 then redFDenom redB m else 1
           tauOnGmsm = memo1 $ \bGmsm ->
             let fb  = redF redB m (GSimplex bGmsm)
                 val = M.foldlWithKey'
-                        (\acc g c -> acc + toModPk modVal c * (cocMap M.! (idxOf M.! g)))
+                        (\acc g c -> acc + toModPk modVal (scaleIntegerC scaleD c) * (cocMap M.! (idxOf M.! g)))
                         0 fb
             in if modVal > 0 then val `mod` modVal else val
 
@@ -176,10 +177,6 @@ runTowerOver _ x minK maxK mPLocal checkD2 = do
             if m < maxK && not (isZeroHomology hom)
             then do
               let ss = homSummands hom
-                  skipMorseFinal =
-                    m == maxK - 1
-                    && length ss == 1
-                    && (summandModulus (head ss) == 0 || length (primePowerFactors (summandModulus (head ss))) <= 1)
                   killAll [] cSp cRd db da st = (cSp, cRd, db, da, st)
                   killAll ((idx, s):rest) cSp cRd _ _ st =
                     let (sUse, st') =
@@ -191,8 +188,12 @@ runTowerOver _ x minK maxK mPLocal checkD2 = do
                                          Nothing -> homSummands hn
                                          Just p  -> localizeSummands hn p
                             in (head cand, addStats st stN)
+                        isLastKill =
+                          m == maxK - 1
+                          && null rest
+                          && (summandModulus sUse == 0 || length (primePowerFactors (summandModulus sUse)) <= 1)
                         (cSp', cRd', db', da') =
-                          killCyclicSummand oracle cSp cRd m sUse maxK (checkD2 && not skipMorseFinal) (not skipMorseFinal)
+                          killCyclicSummand oracle cSp cRd m sUse maxK (checkD2 && not isLastKill) (not isLastKill)
                     in killAll rest cSp' cRd' db' da' st'
                   (nSp, nRd, db, da, st1) = killAll (zip [0 :: Int ..] ss) curSpace curRed dims0 dims0 st0
                   (hChkRaw, stChk) = homologyOf (redBot nRd) m

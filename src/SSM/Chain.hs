@@ -80,6 +80,9 @@ class (Eq r, Num r, Show r) => Coeff r where
   invUnitC        :: r -> r            -- ^ inverse of a unit in r
   fromIntC        :: Int -> r
   isSimpleUnitC   :: r -> Bool         -- ^ prefer +-1 pivots to keep fractions tiny
+  denomC          :: r -> Integer      -- ^ denominator in Z_(p) (1 for Int)
+  scaleIntegerC   :: Integer -> r -> r -- ^ exact scaling by an integer
+  isExactIntC     :: Proxy r -> Bool   -- ^ True for Int (denominators always 1)
   toModPk         :: Int -> r -> Int   -- ^ projection to Z/pkZ (or Z when pk == 0)
   toIntegerScaled :: [[r]] -> Matrix   -- ^ clear p'-denominators -> exact integer matrix
 
@@ -94,6 +97,12 @@ instance Coeff Int where
   fromIntC = id
   {-# INLINE isSimpleUnitC #-}
   isSimpleUnitC c = c == 1 || c == -1
+  {-# INLINE denomC #-}
+  denomC _ = 1
+  {-# INLINE scaleIntegerC #-}
+  scaleIntegerC k c = fromInteger k * c
+  {-# INLINE isExactIntC #-}
+  isExactIntC _ = True
   {-# INLINE toModPk #-}
   toModPk 0 c  = c
   toModPk pk c = c `mod` pk
@@ -116,6 +125,12 @@ instance KnownNat p => Coeff (ZLoc p) where
   fromIntC = ZLoc . fromIntegral
   {-# INLINE isSimpleUnitC #-}
   isSimpleUnitC (ZLoc r) = r == 1 || r == -1
+  {-# INLINE denomC #-}
+  denomC (ZLoc r) = denominator r
+  {-# INLINE scaleIntegerC #-}
+  scaleIntegerC k (ZLoc r) = ZLoc (fromInteger k * r)
+  {-# INLINE isExactIntC #-}
+  isExactIntC _ = False
   toModPk 0 (ZLoc r)
     | denominator r == 1 = fromInteger (numerator r)
     | otherwise          = error ("ZLoc.toModPk 0: non-integer coefficient " ++ show r)
@@ -172,6 +187,7 @@ data Gmsm
   | GCrPr !AbSm !AbSm    -- ^ Non-degenerate pair in X x Y or B x_tau F
   | GWedgeL !Gmsm        -- ^ Non-basepoint simplex in left summand of X v Y
   | GWedgeR !Gmsm        -- ^ Non-basepoint simplex in right summand of X v Y
+  | GSusp !Gmsm          -- ^ Suspended simplex sigma(x) in Sigma X = CX / X
   deriving (Eq, Ord, Show)
 
 data AbSm = AbSm
@@ -338,11 +354,14 @@ tensorComplex a b = mkChainComplex ("(" ++ cxName a ++ " x " ++ cxName b ++ ")")
 -- ---------------------------------------------------------------------------
 
 data Reduction r = Reduction
-  { redTop :: !(ChainComplex r)
-  , redBot :: !(ChainComplex r)
-  , redF   :: !(Int -> Gen -> Comb r)
-  , redG   :: !(Int -> Gen -> Comb r)
-  , redH   :: !(Int -> Gen -> Comb r)
+  { redTop    :: !(ChainComplex r)
+  , redBot    :: !(ChainComplex r)
+  , redF      :: !(Int -> Gen -> Comb r)
+  , redG      :: !(Int -> Gen -> Comb r)
+  , redH      :: !(Int -> Gen -> Comb r)
+  , redFDenom :: !(Int -> Integer)
+  , redGDenom :: !(Int -> Integer)
+  , redHDenom :: !(Int -> Integer)
   }
 
 mkReduction
@@ -353,7 +372,7 @@ mkReduction
   -> (Int -> Gen -> Comb r)
   -> Reduction r
 mkReduction top bot f g h =
-  Reduction top bot (memo2 f) (memo2 g) (memo2 h)
+  Reduction top bot (memo2 f) (memo2 g) (memo2 h) (const 1) (const 1) (const 1)
 
 {-# INLINABLE fComb #-}
 {-# INLINABLE gComb #-}
@@ -366,10 +385,16 @@ hComb r = applyLinear (redH r)
 identityReduction :: Coeff r => ChainComplex r -> Reduction r
 identityReduction cx =
   Reduction cx cx (\_ x -> M.singleton x 1) (\_ y -> M.singleton y 1) (\_ _ -> M.empty)
+    (const 1) (const 1) (const 1)
 
 {-# INLINABLE composeReduction #-}
 composeReduction :: Coeff r => Reduction r -> Reduction r -> Reduction r
-composeReduction r1 r2 = mkReduction (redTop r1) (redBot r2) fFn gFn hFn
+composeReduction r1 r2 =
+  (mkReduction (redTop r1) (redBot r2) fFn gFn hFn)
+    { redFDenom = memo1 $ \q -> redFDenom r1 q * redFDenom r2 q
+    , redGDenom = memo1 $ \q -> redGDenom r1 q * redGDenom r2 q
+    , redHDenom = memo1 $ \q -> lcm (redHDenom r1 q) (redGDenom r1 (q + 1) * redHDenom r2 q * redFDenom r1 q)
+    }
   where
     fFn q x = fComb r2 q (redF r1 q x)
     gFn q z = gComb r1 q (redG r2 q z)
@@ -377,7 +402,16 @@ composeReduction r1 r2 = mkReduction (redTop r1) (redBot r2) fFn gFn hFn
 
 {-# INLINABLE tensorReduction #-}
 tensorReduction :: Coeff r => Reduction r -> Reduction r -> Reduction r
-tensorReduction r1 r2 = mkReduction top bot fFn gFn hFn
+tensorReduction r1 r2 =
+  (mkReduction top bot fFn gFn hFn)
+    { redFDenom = memo1 $ \q -> foldl' lcm 1 [ redFDenom r1 da * redFDenom r2 (q - da) | da <- [0 .. q] ]
+    , redGDenom = memo1 $ \q -> foldl' lcm 1 [ redGDenom r1 da * redGDenom r2 (q - da) | da <- [0 .. q] ]
+    , redHDenom = memo1 $ \q ->
+        foldl' lcm 1
+          [ lcm (redHDenom r1 da) (redGDenom r1 da * redFDenom r1 da * redHDenom r2 (q - da))
+          | da <- [0 .. q]
+          ]
+    }
   where
     top = tensorComplex (redTop r1) (redTop r2)
     bot = tensorComplex (redBot r1) (redBot r2)
@@ -433,7 +467,18 @@ tensorReduction r1 r2 = mkReduction top bot fFn gFn hFn
 
 {-# INLINABLE bpl #-}
 bpl :: forall r. Coeff r => Reduction r -> (Int -> Gen -> Comb r) -> Maybe (ChainComplex r) -> Reduction r
-bpl red deltaTop mNewTop = mkReduction newTop newBot fPert gPert hPert
+bpl red deltaTop mNewTop =
+  (mkReduction newTop newBot fPert gPert hPert)
+    { redFDenom = memo1 $ \q ->
+        let hMax = foldl' lcm 1 [ redHDenom red k | k <- [0 .. q] ]
+        in if hMax == 1 then redFDenom red q else redFDenom red q * (hMax ^ (q + 1))
+    , redGDenom = memo1 $ \q ->
+        let hMax = foldl' lcm 1 [ redHDenom red k | k <- [0 .. q] ]
+        in if hMax == 1 then redGDenom red q else redGDenom red q * (hMax ^ (q + 1))
+    , redHDenom = memo1 $ \q ->
+        let hMax = foldl' lcm 1 [ redHDenom red k | k <- [0 .. q] ]
+        in if hMax == 1 then 1 else hMax ^ (q + 2)
+    }
   where
     newTop = case mNewTop of
       Just t  -> t
@@ -499,9 +544,19 @@ bpl red deltaTop mNewTop = mkReduction newTop newBot fPert gPert hPert
 -- ---------------------------------------------------------------------------
 
 {-# INLINABLE morseReduceEffective #-}
-morseReduceEffective :: Coeff r => ChainComplex r -> Int -> Reduction r
+morseReduceEffective :: forall r. Coeff r => ChainComplex r -> Int -> Reduction r
 morseReduceEffective eff maxDeg =
-  foldl' reduceDeg (identityReduction eff) [0 .. maxDeg - 1]
+  let finalRed = foldl' reduceDeg (identityReduction eff) [0 .. maxDeg - 1]
+  in if isExactIntC (Proxy @r)
+     then finalRed
+     else finalRed
+            { redFDenom = memo1 $ \q ->
+                foldl' lcm 1 [ denomC c | x <- basisOf eff q, (_, c) <- M.toList (redF finalRed q x) ]
+            , redGDenom = memo1 $ \q ->
+                foldl' lcm 1 [ denomC c | y <- basisOf (redBot finalRed) q, (_, c) <- M.toList (redG finalRed q y) ]
+            , redHDenom = memo1 $ \q ->
+                foldl' lcm 1 [ denomC c | x <- basisOf eff q, (_, c) <- M.toList (redH finalRed q x) ]
+            }
   where
     reduceDeg curRed q =
       let curCx = redBot curRed

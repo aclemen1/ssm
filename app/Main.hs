@@ -7,7 +7,7 @@ import GHC.Clock (getMonotonicTime)
 import SSM.Cartan
 import SSM.Certificate
 import SSM.Chain (ZLoc, basisOf, homologyOf, morseReduceEffective, redBot)
-import SSM.EMSpaces (cpSpace)
+import SSM.EMSpaces (attachMooreToCP, changC4, cpSpace)
 import SSM.SNF
 import SSM.Simplicial
 import SSM.Whitehead
@@ -66,8 +66,11 @@ parseFlags = go Nothing Nothing
     go _ _ (flag:_)                = error ("Unknown flag: " ++ flag)
 
 runCustom :: SimplicialSet -> Int -> Int -> [String] -> String -> IO ()
-runCustom sp minK maxK flags declName = do
+runCustom sp minK maxK flags baseDeclName = do
   let (mPLoc, mCert) = parseFlags flags
+      declName = case mPLoc of
+        Nothing -> baseDeclName
+        Just p  -> baseDeclName ++ "_" ++ show p ++ "loc"
   t0 <- getMonotonicTime
   (res, cert) <- whiteheadTowerWithCert sp minK maxK mPLoc True
   t1 <- getMonotonicTime
@@ -83,16 +86,14 @@ usage = putStr $ unlines
   [ "SSM-Haskell -- Serre-Schoen Machine (automatic Whitehead tower + Lean 4 certificates)"
   , ""
   , "Usage:"
-  , "  ssm sphere <n> <max_k> [--p-local <p>] [--cert <out.lean>]"
-  , "  ssm moore <m> <n> <max_k> [--p-local <p>] [--cert <out.lean>]"
-  , "  ssm cp <k> <max_k> [--p-local <p>] [--cert <out.lean>]"
-  , "  ssm bench     -- 5 standard sphere benchmarks"
-  , "  ssm push      -- higher stems (S^5 -> Z/24, S^3 5-loc -> Z/5, S^3 3-loc, Moore)"
-  , "  ssm spaces    -- non-sphere spaces: M(Z/2,2..4), M(Z/3,2), M(Z/4,2), CP^2"
-  , "  ssm cartan    -- Cartan p-local Morse compression report (Z vs Z_(p) vs GEMM)"
-  , "  ssm certs     -- regenerate SNF Lean 4 certificates in lean/"
-  , "  ssm end2end   -- regenerate end-to-end simplicial Lean 4 certificates (S^2..S^5)"
-  , "  ssm voieb     -- non-tabulated Moore spaces, mixed wedges, and CP^3"
+  , "  ssm-hs sphere <n> <max_k> [--p-local <p>] [--cert <out.lean>]"
+  , "  ssm-hs moore <m> <n> <max_k> [--p-local <p>] [--cert <out.lean>]"
+  , "  ssm-hs cp <k> <max_k> [--p-local <p>] [--cert <out.lean>]"
+  , "  ssm-hs bench     -- 5 standard sphere benchmarks"
+  , "  ssm-hs push      -- higher stems (S^5 -> Z/24, S^3 5-loc -> Z/5, S^3 3-loc, Moore)"
+  , "  ssm-hs spaces    -- non-sphere spaces: M(Z/2,2..4), M(Z/3,2), M(Z/4,2), CP^2"
+  , "  ssm-hs cartan    -- Cartan p-local Morse compression report (Z vs Z_(p) vs GEMM)"
+  , "  ssm-hs certs     -- regenerate all 8 Lean 4 certificates in ../lean/"
   ]
 
 main :: IO ()
@@ -111,8 +112,45 @@ main = do
     ("cp":kStr:maxStr:flags) ->
       let k = read kStr; maxK = read maxStr
       in runCustom (cpSpace k) 2 maxK flags ("cert_CP" ++ show k ++ "_" ++ show maxK)
+    ("susp-cp":kStr:sStr:maxStr:flags) ->
+      let k = read kStr; s = read sStr; maxK = read maxStr
+          sp = iterate suspend (cpSpace k) !! s
+      in do
+        inspectSpace sp (2 * k + s)
+        runCustom sp (2 + s) maxK flags ("cert_S" ++ show s ++ "CP" ++ show k ++ "_" ++ show maxK)
+    ("cp-moore":kStr:mStr:sStr:maxStr:flags) ->
+      let k = read kStr; m = read mStr; s = read sStr; maxK = read maxStr
+          sp = iterate suspend (attachMooreToCP k m) !! s
+      in do
+        inspectSpace sp (2 * k + s)
+        runCustom sp (2 + s) maxK flags ("cert_S" ++ show s ++ "CP" ++ show k ++ "m" ++ show m ++ "_" ++ show maxK)
+    ["chang"] -> do
+      -- 1. Calibration Jin & Zhu (2024, arXiv:2402.11226)
+      let c5eta  = suspend (cpSpace 2)
+          c4_1   = changC4 1
+          c5_1   = suspend c4_1
+          scp3   = suspend (cpSpace 3)
+          cp3m3  = attachMooreToCP 3 3
+          scp3m3 = suspend cp3m3
+      inspectSpace c5eta 6
+      inspectSpace c4_1  5
+      inspectSpace c5_1  6
+      inspectSpace scp3  7
+      inspectSpace cp3m3 7
+      inspectSpace scp3m3 8
+
+      -- Calibration Jin-Zhu (2024) Table 1 & Table 2:
+      _ <- runCase "C_5^eta = Sigma(CP^2) 2-local (3..7) [Jin-Zhu 2024]" c5eta 3 7 (Just 2)
+             [(3, "Z"), (4, "0"), (5, "Z"), (6, "Z/2"), (7, "Z")]
+      _ <- runCase "C_5^1 = M(Z/2,3) cup eta e^5 2-local (3..6) [Jin-Zhu 2024]" c5_1 3 6 (Just 2)
+             [(3, "Z/2"), (4, "0"), (5, "Z/2 + Z"), (6, "Z/2 + Z/4")]
+
+      -- Controle 3-local: Sigma(CP^2) =~_(3) S^3 v S^5
+      _ <- runCase "C_5^eta = Sigma(CP^2) 3-local (3..9)" c5eta 3 9 (Just 3) []
+      pure ()
+
     ["voieb"] -> do
-      let dir = "lean/EffectiveHomology/Certificates/"
+      let dir = "../lean/EffectiveHomology/Certificates/"
       -- 1. Controle Hilton-Milnor sur S^2 v S^2 (4 simplexes)
       let s2v2 = wedge (sphere 2) (sphere 2)
       inspectSpace s2v2 4
@@ -153,7 +191,7 @@ main = do
         cp3 2 7 Nothing [(2, "Z"), (3, "0"), (4, "0"), (5, "0"), (6, "0"), (7, "Z")]
 
     ["end2end"] -> do
-      let dir = "lean/EffectiveHomology/Certificates/"
+      let dir = "../lean/EffectiveHomology/Certificates/"
       (_, eeS2) <- whiteheadTowerEndToEnd (sphere 2) "sphere 2" 2 5
       writeFile (dir ++ "EndToEndS2.lean") (renderEndToEndCertificate "S2" eeS2)
       (_, eeS3) <- whiteheadTowerEndToEnd (sphere 3) "sphere 3" 3 5
@@ -165,7 +203,7 @@ main = do
       printf "  [END2END] Generated EndToEndS2, EndToEndS3, EndToEndS4, EndToEndS5!\n"
 
     ["certs"] -> do
-      let dir = "lean/EffectiveHomology/Certificates/"
+      let dir = "../lean/EffectiveHomology/Certificates/"
       runCaseCert "S^2 (2..6)" "cert_S2_2_6" (dir ++ "CertS2.lean")
         (sphere 2) 2 6 Nothing [(2, "Z"), (3, "Z"), (4, "Z/2"), (5, "Z/2"), (6, "Z/12")]
       runCaseCert "S^3 (3..6)" "cert_S3_3_6" (dir ++ "CertS3.lean")

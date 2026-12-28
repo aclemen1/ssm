@@ -34,3 +34,17 @@ import EffectiveHomology.Certificates.CertM33vS3_3loc
 import EffectiveHomology.Certificates.CertM22vM23
 import EffectiveHomology.Certificates.CertCP2
 import EffectiveHomology.Certificates.CertCP3
+import EffectiveHomology.Certificates.CertC5eta_2loc
+import EffectiveHomology.Certificates.CertC5_1_2loc
+import EffectiveHomology.Certificates.CertC5_2_2loc
+import EffectiveHomology.Certificates.CertC4_1
+import EffectiveHomology.Certificates.CertC4_2_5
+import EffectiveHomology.Certificates.CertC4_3_5
+import EffectiveHomology.Certificates.CertCP2m3_5
+import EffectiveHomology.Certificates.CertCP2m5_5
+import EffectiveHomology.Certificates.CertCP2m7_5
+import EffectiveHomology.Certificates.CertCP2m9_5
+import EffectiveHomology.Certificates.CertSigmaCP3_2loc_8
+import EffectiveHomology.Certificates.CertSigmaCP3_3loc
+import EffectiveHomology.Certificates.CertCP3m3_3loc_6
+import EffectiveHomology.Certificates.CertSigmaCP3m3_3loc_7

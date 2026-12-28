@@ -54,6 +54,17 @@ Given a 1-connected simplicial set $X$ (spheres $S^n$, Moore spaces $M(\mathbb{Z
 | $M(\mathbb{Z}/3, 3) \vee S^3_{(3)}$ | $\pi_3..\pi_6 = \mathbb{Z}/3 \oplus \mathbb{Z}, 0, \mathbb{Z}/3, (\mathbb{Z}/3)^3$ | `CertM33vS3_3loc.lean` |
 | $M(\mathbb{Z}/2, 2) \vee M(\mathbb{Z}/2, 3)$ | $\pi_2..\pi_4 = \mathbb{Z}/2, \mathbb{Z}/2 \oplus \mathbb{Z}/4, (\mathbb{Z}/2)^2 \oplus \mathbb{Z}/4$ | `CertM22vM23.lean` |
 
+### Chang complexes, suspended $\mathbb{C}P^k$ & unstable $n=2$ complexes $X_m = \mathbb{C}P^2 \cup_{m i_2} e^3$
+| Space / Mode | Computed homotopy groups | Lean 4 certificate |
+|---|---|---|
+| $C_5^\eta = \Sigma\mathbb{C}P^2$ (2-local, up to $n+5$) | $\pi_3..\pi_8 = \mathbb{Z}, 0, \mathbb{Z}, \mathbb{Z}/2, \mathbb{Z}, \mathbb{Z}/2 \oplus \mathbb{Z}/4$ | `CertC5eta_2loc.lean` |
+| $C_5^1 = M(\mathbb{Z}/2,3)\cup_{i_3\eta} e^5$ (2-local, Jin–Zhu 2024 check) | $\pi_3..\pi_6 = \mathbb{Z}/2, 0, \mathbb{Z}/2 \oplus \mathbb{Z}, \mathbb{Z}/2 \oplus \mathbb{Z}/4$ | `CertC5_1_2loc.lean` |
+| $C_5^2 = M(\mathbb{Z}/4,3)\cup_{i_3\eta} e^5$ (2-local, Jin–Zhu 2024 check) | $\pi_3..\pi_6 = \mathbb{Z}/4, 0, \mathbb{Z}/2 \oplus \mathbb{Z}, (\mathbb{Z}/2)^2 \oplus \mathbb{Z}/4$ | `CertC5_2_2loc.lean` |
+| $\Sigma\mathbb{C}P^3$ (2-local + 3-local $\implies$ integral) | $\pi_3..\pi_8 = \mathbb{Z}, 0, \mathbb{Z}, 0, \mathbb{Z}^2, \mathbb{Z}/2 \oplus \mathbb{Z}/24$ | `CertSigmaCP3_2loc_8.lean`, `CertSigmaCP3_3loc.lean` |
+| $\mathbb{C}P^3 \cup_{3 i_2} e^3$ (3-local, $\mathbf{A}_2^4$, $\mathcal{P}^1 \neq 0$) | $\pi_2..\pi_6 = \mathbb{Z}/3, 0, \mathbb{Z}, 0, \mathbb{Z}/3 \oplus \mathbb{Z}$ | `CertCP3m3_3loc_6.lean` |
+| $\Sigma(\mathbb{C}P^3 \cup_{3 i_2} e^3)$ (3-local, $\simeq_{(3)} S^5 \vee (M(\mathbb{Z}/3,3)\cup_{i_3\alpha_1} e^7)$) | $\pi_3..\pi_7 = \mathbb{Z}/3, 0, \mathbb{Z}, \mathbb{Z}/3, (\mathbb{Z}/3)^2 \oplus \mathbb{Z}$ | `CertSigmaCP3m3_3loc_7.lean` |
+| $X_m = \mathbb{C}P^2 \cup_{m i_2} e^3$ ($m = 2, 3, 4, 5, 7, 8, 9$, integral) | $\pi_5(X_m) = \mathbb{Z}/2^{\epsilon(m)} \oplus \mathbb{Z}/(\gcd(3,m)\cdot m^2)$ (e.g. $\mathbb{Z}/54, \mathbb{Z}/486, (\mathbb{Z}/2)^2\oplus\mathbb{Z}/64$) | `CertC4_1.lean` .. `CertCP2m9_5.lean` |
+
 ---
 
 ## Building and running
@@ -65,6 +76,8 @@ cabal run ssm -- sphere 5 8
 cabal run ssm -- sphere 3 10 --p-local 3 --cert lean/EffectiveHomology/Certificates/CertS3_3loc_10.lean
 cabal run ssm -- moore 4 3 6 --p-local 2
 cabal run ssm -- cp 3 7
+cabal run ssm -- susp-cp 3 1 8 --p-local 2
+cabal run ssm -- cp-moore 2 9 0 5
 cabal run ssm -- cartan
 ```
 (Or directly with `ghc -O2 -isrc -iapp app/Main.hs -o ssm-bin`.)
@@ -74,7 +87,7 @@ cabal run ssm -- cartan
 cd lean
 lake build
 ```
-All **76 Lake jobs** (10 theory modules + 4 end-to-end simplicial witnesses + 22 SNF certificates) compile with **0 errors, 0 warnings, 0 `sorry`, and 0 `native_decide`**.
+All **104 Lake jobs** (10 theory modules + 4 end-to-end simplicial witnesses + 36 SNF certificates) compile with **0 errors, 0 warnings, 0 `sorry`, and 0 `native_decide`**.
 
 ---
 
