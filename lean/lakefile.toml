@@ -1,0 +1,6 @@
+name = "effective-homology"
+version = "0.1.0"
+defaultTargets = ["EffectiveHomology"]
+
+[[lean_lib]]
+name = "EffectiveHomology"

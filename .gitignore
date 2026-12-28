@@ -1,0 +1,7 @@
+dist-newstyle/
+dist-ghc/
+ssm-bin
+*.hi
+*.o
+lean/.lake/
+.DS_Store

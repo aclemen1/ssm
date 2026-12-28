@@ -1,0 +1,83 @@
+# SSM — Serre–Schön Machine
+
+**SSM** (Serre–Schön Machine) is a Haskell engine and Lean 4 formal verification library that computes unstable homotopy groups $\pi_k(X)$ of finite simply connected simplicial sets **100% automatically** — with **zero hand-coded $k$-invariants** — over $\mathbb{Z}$ and over the $p$-local ring $\mathbb{Z}_{(p)}$, and emits **pure-kernel Lean 4 proof certificates** verified by `decide` (0 `sorry`, 0 `axiom`, 0 `native_decide`).
+
+It is the companion project to [GEMM](https://github.com/aclemen1/GEMM) (Generalized Eilenberg–MacLane Machine), grounded in the monadic quantitative effective homology framework inspired by Rolf Schön's *Effective Algebraic Topology* (1991) and Rubio–Sergeraert's constructive algebraic topology.
+
+---
+
+## How it works
+
+Given a 1-connected simplicial set $X$ (spheres $S^n$, Moore spaces $M(\mathbb{Z}/m, n)$, projective spaces $\mathbb{C}P^k$, wedge sums $X \vee Y$, etc.), SSM executes a completely automatic Whitehead tower:
+
+1. **Exact Smith Normal Form (`SSM.SNF`)**: computes $H_m(\widehat{C}_*(X_m))$ over exact `Integer` arithmetic, extracting both fundamental cocycles $p_m : \widehat{C}_m \to G_m$ and full unimodular inverse certificates $(U, U^{-1}, D, V, V^{-1})$.
+2. **Universal simplicial twisting operator (`SSM.EMSpaces`)**: lifts $p_m \circ f_m$ to an exact simplicial twisting operator $\tilde{\tau}_m : (X_m)_q \to K(G_m, m-1)_{q-1}$ without any human-supplied $k$-invariant, using Chinese Remainder primary splitting for composite torsion.
+3. **Twisted Eilenberg–Zilber & Basic Perturbation Lemma (`SSM.Simplicial`, `SSM.Chain`)**: forms the simplicial twisted Cartesian product $X_{m+1} = X_m \times_{\tilde{\tau}_m} K(G_m, m-1)$ and automatically builds an effective chain reduction via Alexander–Whitney, Eilenberg–MacLane shuffle, Shih's homotopy, and Brown's Basic Perturbation Lemma (BPL).
+4. **Polymorphic `Coeff r` & $p$-local Cartan–Morse compression (`SSM.Chain`, `SSM.Cartan`)**:
+   - In integral mode, coefficients live in `Int` and discrete algebraic Morse reduction contracts $\pm 1$ pivots.
+   - In $p$-local mode (`--p-local p`), coefficients live in `ZLoc p` ($\mathbb{Z}_{(p)}$ via `GHC.TypeLits`), so Morse reduction contracts **every unit in $\mathbb{Z}_{(p)}^\times$** — including binomial divided-power pivots such as $a_2 \cdot a_2 = 2 a_4$ for $p = 3$ — automatically collapsing $\overline{W}^n$ toward the minimal Cartan models of GEMM, combined with the exact closed-form Cartan bar differential on $K(\mathbb{Z}/m, 2)$.
+5. **Pure-kernel Lean 4 certificates (`SSM.Certificate`, `lean/EffectiveHomology/`)**:
+   - **End-to-end simplicial witnesses (`EndToEndS2..S5`)**: Lean 4 reconstructs $X_0 = S^n, X_1, X_2, \dots$ directly inside `SimplicialCert.lean` and checks $d^{C_*(X_k)} \circ g = g \circ d^{\widehat{C}}$, $f \circ g = \mathrm{id}$, and unimodular SNF homology by pure `decide`.
+   - **SNF tower certificates**: Lean 4 verifies $d_m d_{m+1} = 0$, unimodularity $U U^{-1} = I, V V^{-1} = I$, $U M V = D$, and the resulting abelian group isomorphism via `stageCert_homology_sound`.
+
+---
+
+## Verified calculations (zero hand-coded $k$-invariants)
+
+### End-to-end simplicial Lean 4 certificates (from `sphere n` in pure `decide`)
+- $S^2$: $\pi_2..\pi_5 = \mathbb{Z},\; \mathbb{Z},\; \mathbb{Z}/2,\; \mathbb{Z}/2$ (`lean/EffectiveHomology/Certificates/EndToEndS2.lean`)
+- $S^3$: $\pi_3..\pi_5 = \mathbb{Z},\; \mathbb{Z}/2,\; \mathbb{Z}/2$ (`EndToEndS3.lean`)
+- $S^4$: $\pi_4..\pi_6 = \mathbb{Z},\; \mathbb{Z}/2,\; \mathbb{Z}/2$ (`EndToEndS4.lean`)
+- $S^5$: $\pi_5..\pi_7 = \mathbb{Z},\; \mathbb{Z}/2,\; \mathbb{Z}/2$ (`EndToEndS5.lean`)
+
+### Higher stems, $p$-local towers, Moore spaces, projective spaces & mixed wedges (SNF Lean 4 certified)
+| Space / Mode | Computed homotopy groups | Lean 4 certificate |
+|---|---|---|
+| $S^2$ (integral) | $\pi_2..\pi_6 = \mathbb{Z}, \mathbb{Z}, \mathbb{Z}/2, \mathbb{Z}/2, \mathbb{Z}/12$ | `CertS2.lean` |
+| $S^3$ (integral) | $\pi_3..\pi_6 = \mathbb{Z}, \mathbb{Z}/2, \mathbb{Z}/2, \mathbb{Z}/12$ | `CertS3.lean` |
+| $S^4$ (integral) | $\pi_4..\pi_7 = \mathbb{Z}, \mathbb{Z}/2, \mathbb{Z}/2, \mathbb{Z}/12 \oplus \mathbb{Z}$ | `CertS4.lean` |
+| $S^5$ (integral, 3-stem) | $\pi_5..\pi_8 = \mathbb{Z}, \mathbb{Z}/2, \mathbb{Z}/2, \mathbb{Z}/24$ | `CertS5.lean` |
+| $S^3$ (3-local over $\mathbb{Z}_{(3)}$) | $\pi_3..\pi_{10} = \mathbb{Z}, 0, 0, \mathbb{Z}/3, 0, 0, \mathbb{Z}/3, \mathbb{Z}/3$ | `CertS3_3loc_10.lean` |
+| $S^3$ (5-local over $\mathbb{Z}_{(5)}$) | $\pi_3..\pi_{10} = \mathbb{Z}, 0, 0, 0, 0, 0, 0, \mathbb{Z}/5$ | `CertS3_5loc.lean` |
+| $\mathbb{C}P^2$ (9 simplices from $K(\mathbb{Z},2)$) | $\pi_2..\pi_8 = \mathbb{Z}, 0, 0, \mathbb{Z}, \mathbb{Z}/2, \mathbb{Z}/2, \mathbb{Z}/24$ | `CertCP2.lean` |
+| $\mathbb{C}P^3$ (84 simplices from $K(\mathbb{Z},2)$) | $\pi_2..\pi_7 = \mathbb{Z}, 0, 0, 0, 0, \mathbb{Z}$ (contracts to $S^7$) | `CertCP3.lean` |
+| $M(\mathbb{Z}/2, 2)$ | $\pi_2..\pi_5 = \mathbb{Z}/2, \mathbb{Z}/4, \mathbb{Z}/4, (\mathbb{Z}/2)^3$ | `CertMoore22.lean` |
+| $M(\mathbb{Z}/3, 2)_{(3)}$ | $\pi_2..\pi_6 = \mathbb{Z}/3, \mathbb{Z}/3, 0, \mathbb{Z}/9, (\mathbb{Z}/3)^3$ | `CertMoore32_3loc.lean` |
+| $M(\mathbb{Z}/3, 3)_{(3)}$ | $\pi_3..\pi_8 = \mathbb{Z}/3, 0, 0, (\mathbb{Z}/3)^2, \mathbb{Z}/3, \mathbb{Z}/3$ | `CertMoore33_3loc.lean` |
+| $M(\mathbb{Z}/4, 3)_{(2)}$ | $\pi_3..\pi_6 = \mathbb{Z}/4, \mathbb{Z}/2, (\mathbb{Z}/2)^2, (\mathbb{Z}/2)^2 \oplus \mathbb{Z}/8$ | `CertMoore43_2loc.lean` |
+| $M(\mathbb{Z}/5, 2)_{(5)}$ | $\pi_2..\pi_6 = \mathbb{Z}/5, \mathbb{Z}/5, 0, \mathbb{Z}/5, \mathbb{Z}/5$ | `CertMoore52_5loc.lean` |
+| $M(\mathbb{Z}/5, 3)_{(5)}$ | $\pi_3..\pi_8 = \mathbb{Z}/5, 0, 0, \mathbb{Z}/5, 0, \mathbb{Z}/5$ | `CertMoore53_5loc.lean` |
+| $M(\mathbb{Z}/9, 2)_{(3)}$ | $\pi_2..\pi_4 = \mathbb{Z}/9, \mathbb{Z}/9, 0$ | `CertMoore92_3loc.lean` |
+| $S^2 \vee S^2$ (Hilton–Milnor) | $\pi_2..\pi_4 = \mathbb{Z}^2, \mathbb{Z}^3, (\mathbb{Z}/2)^3 \oplus \mathbb{Z}^2$ | `CertS2vS2.lean` |
+| $M(\mathbb{Z}/2, 2) \vee S^2$ | $\pi_2..\pi_4 = \mathbb{Z}/2 \oplus \mathbb{Z}, \mathbb{Z}/2 \oplus \mathbb{Z}/4 \oplus \mathbb{Z}, (\mathbb{Z}/2)^4 \oplus \mathbb{Z}/4$ | `CertM22vS2.lean` |
+| $M(\mathbb{Z}/3, 2) \vee S^2_{(3)}$ | $\pi_2..\pi_5 = \mathbb{Z}/3 \oplus \mathbb{Z}, (\mathbb{Z}/3)^2 \oplus \mathbb{Z}, (\mathbb{Z}/3)^2, (\mathbb{Z}/3)^4 \oplus \mathbb{Z}/9$ | `CertM32vS2_3loc.lean` |
+| $M(\mathbb{Z}/3, 3) \vee S^3_{(3)}$ | $\pi_3..\pi_6 = \mathbb{Z}/3 \oplus \mathbb{Z}, 0, \mathbb{Z}/3, (\mathbb{Z}/3)^3$ | `CertM33vS3_3loc.lean` |
+| $M(\mathbb{Z}/2, 2) \vee M(\mathbb{Z}/2, 3)$ | $\pi_2..\pi_4 = \mathbb{Z}/2, \mathbb{Z}/2 \oplus \mathbb{Z}/4, (\mathbb{Z}/2)^2 \oplus \mathbb{Z}/4$ | `CertM22vM23.lean` |
+
+---
+
+## Building and running
+
+### Haskell engine (GHC 9.10+, zero external Hackage dependencies)
+```bash
+cabal build -O2
+cabal run ssm -- sphere 5 8
+cabal run ssm -- sphere 3 10 --p-local 3 --cert lean/EffectiveHomology/Certificates/CertS3_3loc_10.lean
+cabal run ssm -- moore 4 3 6 --p-local 2
+cabal run ssm -- cp 3 7
+cabal run ssm -- cartan
+```
+(Or directly with `ghc -O2 -isrc -iapp app/Main.hs -o ssm-bin`.)
+
+### Lean 4 formal verification (Lean 4 v4.36.0, zero external dependencies)
+```bash
+cd lean
+lake build
+```
+All **76 Lake jobs** (10 theory modules + 4 end-to-end simplicial witnesses + 22 SNF certificates) compile with **0 errors, 0 warnings, 0 `sorry`, and 0 `native_decide`**.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -1,0 +1,260 @@
+{-# LANGUAGE DataKinds #-}
+{-# LANGUAGE TypeApplications #-}
+
+module Main (main) where
+
+import GHC.Clock (getMonotonicTime)
+import SSM.Cartan
+import SSM.Certificate
+import SSM.Chain (ZLoc, basisOf, homologyOf, morseReduceEffective, redBot)
+import SSM.EMSpaces (cpSpace)
+import SSM.SNF
+import SSM.Simplicial
+import SSM.Whitehead
+import System.Environment (getArgs)
+import System.IO (BufferMode (LineBuffering), hSetBuffering, stdout)
+import Text.Printf (printf)
+
+check :: String -> [(Int, HomologyResult)] -> [(Int, String)] -> IO ()
+check label res expected =
+  mapM_
+    (\(k, expStr) ->
+       case lookup k res of
+         Just got | showHomology got == expStr -> pure ()
+         Just got -> error (label ++ ": pi_" ++ show k ++ " expected " ++ expStr ++ ", got " ++ showHomology got)
+         Nothing  -> error (label ++ ": missing pi_" ++ show k))
+    expected
+
+runCase :: String -> SimplicialSet -> Int -> Int -> Maybe Int -> [(Int, String)] -> IO Double
+runCase label space minK maxK pLoc expected = do
+  t0 <- getMonotonicTime
+  res <- whiteheadTower space minK maxK pLoc True
+  t1 <- getMonotonicTime
+  let dt = t1 - t0
+  check label res expected
+  printf "  [OK] %s in %.4fs\n\n" label dt
+  pure dt
+
+runCaseCert
+  :: String -> String -> FilePath
+  -> SimplicialSet -> Int -> Int -> Maybe Int -> [(Int, String)] -> IO ()
+runCaseCert label declName outPath space minK maxK pLoc expected = do
+  t0 <- getMonotonicTime
+  (res, cert) <- whiteheadTowerWithCert space minK maxK pLoc True
+  t1 <- getMonotonicTime
+  check label res expected
+  writeFile outPath (renderLeanCertificate declName cert)
+  printf "  [OK+CERT] %s in %.4fs -> %s\n\n" label (t1 - t0) outPath
+
+inspectSpace :: SimplicialSet -> Int -> IO ()
+inspectSpace sp maxDeg = do
+  let nChecks = verifySimplicialIdentities sp maxDeg
+      cx      = ssChainCx @Int sp
+      dims    = [ length (basisOf cx q) | q <- [0 .. maxDeg] ]
+      homs    = [ (q, showHomology (fst (homologyOf cx q))) | q <- [0 .. maxDeg] ]
+  printf "=== Espace %s : %d identites simpliciales OK ===\n" (ssName sp) nChecks
+  printf "  simplexes (0..%d) : %s\n" maxDeg (show dims)
+  printf "  H_* (0..%d)       : %s\n\n" maxDeg
+    (unwords [ "H_" ++ show q ++ "=" ++ s | (q, s) <- homs, s /= "0" ])
+
+parseFlags :: [String] -> (Maybe Int, Maybe FilePath)
+parseFlags = go Nothing Nothing
+  where
+    go p c [] = (p, c)
+    go _ c ("--p-local":pStr:rest) = go (Just (read pStr)) c rest
+    go p _ ("--cert":fp:rest)      = go p (Just fp) rest
+    go _ _ (flag:_)                = error ("Unknown flag: " ++ flag)
+
+runCustom :: SimplicialSet -> Int -> Int -> [String] -> String -> IO ()
+runCustom sp minK maxK flags declName = do
+  let (mPLoc, mCert) = parseFlags flags
+  t0 <- getMonotonicTime
+  (res, cert) <- whiteheadTowerWithCert sp minK maxK mPLoc True
+  t1 <- getMonotonicTime
+  printf "  [DONE] %s (%d..%d) in %.4fs\n" (ssName sp) minK maxK (t1 - t0)
+  case mCert of
+    Just fp -> do
+      writeFile fp (renderLeanCertificate declName cert)
+      printf "  [CERT] Lean 4 certificate written to %s (%d stages)\n" fp (length res)
+    Nothing -> pure ()
+
+usage :: IO ()
+usage = putStr $ unlines
+  [ "SSM-Haskell -- Serre-Schoen Machine (automatic Whitehead tower + Lean 4 certificates)"
+  , ""
+  , "Usage:"
+  , "  ssm sphere <n> <max_k> [--p-local <p>] [--cert <out.lean>]"
+  , "  ssm moore <m> <n> <max_k> [--p-local <p>] [--cert <out.lean>]"
+  , "  ssm cp <k> <max_k> [--p-local <p>] [--cert <out.lean>]"
+  , "  ssm bench     -- 5 standard sphere benchmarks"
+  , "  ssm push      -- higher stems (S^5 -> Z/24, S^3 5-loc -> Z/5, S^3 3-loc, Moore)"
+  , "  ssm spaces    -- non-sphere spaces: M(Z/2,2..4), M(Z/3,2), M(Z/4,2), CP^2"
+  , "  ssm cartan    -- Cartan p-local Morse compression report (Z vs Z_(p) vs GEMM)"
+  , "  ssm certs     -- regenerate SNF Lean 4 certificates in lean/"
+  , "  ssm end2end   -- regenerate end-to-end simplicial Lean 4 certificates (S^2..S^5)"
+  , "  ssm voieb     -- non-tabulated Moore spaces, mixed wedges, and CP^3"
+  ]
+
+main :: IO ()
+main = do
+  hSetBuffering stdout LineBuffering
+  args <- getArgs
+  case args of
+    ["--help"] -> usage
+    ["-h"]     -> usage
+    ("sphere":nStr:kStr:flags) ->
+      let n = read nStr; maxK = read kStr
+      in runCustom (sphere n) n maxK flags ("cert_S" ++ show n ++ "_" ++ show maxK)
+    ("moore":mStr:nStr:kStr:flags) ->
+      let m = read mStr; n = read nStr; maxK = read kStr
+      in runCustom (mooreSpace m n) n maxK flags ("cert_Moore_" ++ show m ++ "_" ++ show n ++ "_" ++ show maxK)
+    ("cp":kStr:maxStr:flags) ->
+      let k = read kStr; maxK = read maxStr
+      in runCustom (cpSpace k) 2 maxK flags ("cert_CP" ++ show k ++ "_" ++ show maxK)
+    ["voieb"] -> do
+      let dir = "lean/EffectiveHomology/Certificates/"
+      -- 1. Controle Hilton-Milnor sur S^2 v S^2 (4 simplexes)
+      let s2v2 = wedge (sphere 2) (sphere 2)
+      inspectSpace s2v2 4
+      runCaseCert "S^2 v S^2 (2..4)" "cert_S2vS2_2_4" (dir ++ "CertS2vS2.lean")
+        s2v2 2 4 Nothing [(2, "Z + Z"), (3, "Z + Z + Z"), (4, "Z/2 + Z/2 + Z/2 + Z + Z")]
+
+      -- 2. Espaces de Moore a exposants superieurs p^r (r >= 2)
+      runCaseCert "Moore M(Z/4,3) 2-local (3..6)" "cert_Moore_4_3_2loc" (dir ++ "CertMoore43_2loc.lean")
+        (mooreSpace 4 3) 3 6 (Just 2) []
+      runCaseCert "Moore M(Z/9,2) 3-local (2..4)" "cert_Moore_9_2_3loc" (dir ++ "CertMoore92_3loc.lean")
+        (mooreSpace 9 2) 2 4 (Just 3) []
+
+      -- 3. Complexes cellulaires mixtes non tabules (bouquets Moore v Sphere & Moore v Moore)
+      let m22vs2 = wedge (mooreSpace 2 2) (sphere 2)
+      inspectSpace m22vs2 4
+      runCaseCert "M(Z/2,2) v S^2 (2..4)" "cert_M22vS2_2_4" (dir ++ "CertM22vS2.lean")
+        m22vs2 2 4 Nothing []
+
+      let m32vs2 = wedge (mooreSpace 3 2) (sphere 2)
+      inspectSpace m32vs2 4
+      runCaseCert "M(Z/3,2) v S^2 3-local (2..5)" "cert_M32vS2_3loc" (dir ++ "CertM32vS2_3loc.lean")
+        m32vs2 2 5 (Just 3) []
+
+      let m33vs3 = wedge (mooreSpace 3 3) (sphere 3)
+      inspectSpace m33vs3 5
+      runCaseCert "M(Z/3,3) v S^3 3-local (3..6)" "cert_M33vS3_3loc" (dir ++ "CertM33vS3_3loc.lean")
+        m33vs3 3 6 (Just 3) []
+
+      let m22vm23 = wedge (mooreSpace 2 2) (mooreSpace 2 3)
+      inspectSpace m22vm23 5
+      runCaseCert "M(Z/2,2) v M(Z/2,3) (2..4)" "cert_M22vM23_2_4" (dir ++ "CertM22vM23.lean")
+        m22vm23 2 4 Nothing []
+
+      -- 4. CP^3 (extrait de K(Z, 2))
+      let cp3 = cpSpace 3
+      inspectSpace cp3 6
+      runCaseCert "CP^3 (2..7)" "cert_CP3_2_7" (dir ++ "CertCP3.lean")
+        cp3 2 7 Nothing [(2, "Z"), (3, "0"), (4, "0"), (5, "0"), (6, "0"), (7, "Z")]
+
+    ["end2end"] -> do
+      let dir = "lean/EffectiveHomology/Certificates/"
+      (_, eeS2) <- whiteheadTowerEndToEnd (sphere 2) "sphere 2" 2 5
+      writeFile (dir ++ "EndToEndS2.lean") (renderEndToEndCertificate "S2" eeS2)
+      (_, eeS3) <- whiteheadTowerEndToEnd (sphere 3) "sphere 3" 3 5
+      writeFile (dir ++ "EndToEndS3.lean") (renderEndToEndCertificate "S3" eeS3)
+      (_, eeS4) <- whiteheadTowerEndToEnd (sphere 4) "sphere 4" 4 6
+      writeFile (dir ++ "EndToEndS4.lean") (renderEndToEndCertificate "S4" eeS4)
+      (_, eeS5) <- whiteheadTowerEndToEnd (sphere 5) "sphere 5" 5 7
+      writeFile (dir ++ "EndToEndS5.lean") (renderEndToEndCertificate "S5" eeS5)
+      printf "  [END2END] Generated EndToEndS2, EndToEndS3, EndToEndS4, EndToEndS5!\n"
+
+    ["certs"] -> do
+      let dir = "lean/EffectiveHomology/Certificates/"
+      runCaseCert "S^2 (2..6)" "cert_S2_2_6" (dir ++ "CertS2.lean")
+        (sphere 2) 2 6 Nothing [(2, "Z"), (3, "Z"), (4, "Z/2"), (5, "Z/2"), (6, "Z/12")]
+      runCaseCert "S^3 (3..6)" "cert_S3_3_6" (dir ++ "CertS3.lean")
+        (sphere 3) 3 6 Nothing [(3, "Z"), (4, "Z/2"), (5, "Z/2"), (6, "Z/12")]
+      runCaseCert "S^4 (4..7)" "cert_S4_4_7" (dir ++ "CertS4.lean")
+        (sphere 4) 4 7 Nothing [(4, "Z"), (5, "Z/2"), (6, "Z/2"), (7, "Z/12 + Z")]
+      runCaseCert "S^5 (5..8)" "cert_S5_5_8" (dir ++ "CertS5.lean")
+        (sphere 5) 5 8 Nothing [(5, "Z"), (6, "Z/2"), (7, "Z/2"), (8, "Z/24")]
+      runCaseCert "S^3 3-local (3..9)" "cert_S3_3loc_3_9" (dir ++ "CertS3_3loc.lean")
+        (sphere 3) 3 9 (Just 3) [(3, "Z"), (4, "0"), (5, "0"), (6, "Z/3"), (7, "0"), (8, "0"), (9, "Z/3")]
+      runCaseCert "S^3 5-local (3..10)" "cert_S3_5loc_3_10" (dir ++ "CertS3_5loc.lean")
+        (sphere 3) 3 10 (Just 5) [(3, "Z"), (4, "0"), (5, "0"), (6, "0"), (7, "0"), (8, "0"), (9, "0"), (10, "Z/5")]
+      runCaseCert "Moore M(Z/2,2) (2..5)" "cert_Moore_2_2" (dir ++ "CertMoore22.lean")
+        (mooreSpace 2 2) 2 5 Nothing [(2, "Z/2"), (3, "Z/4"), (4, "Z/4"), (5, "Z/2 + Z/2 + Z/2")]
+      let cp2 = cpSpace 2
+      runCaseCert "CP^2 (2..8)" "cert_CP2_2_8" (dir ++ "CertCP2.lean")
+        cp2 2 8 Nothing [(2, "Z"), (3, "0"), (4, "0"), (5, "Z"), (6, "Z/2"), (7, "Z/2"), (8, "Z/24")]
+
+    ["spaces"] -> do
+      let m22 = mooreSpace 2 2
+          m23 = mooreSpace 2 3
+          m32 = mooreSpace 3 2
+          m42 = mooreSpace 4 2
+          cp2 = cpSpace 2
+      inspectSpace m22 4
+      inspectSpace m32 4
+      inspectSpace m42 4
+      inspectSpace cp2 5
+
+      _ <- runCase "Moore M(Z/2,2) (2..5)" m22 2 5 Nothing
+             [(2, "Z/2"), (3, "Z/4"), (4, "Z/4"), (5, "Z/2 + Z/2 + Z/2")]
+      _ <- runCase "Moore M(Z/2,3) (3..6)" m23 3 6 Nothing
+             [(3, "Z/2"), (4, "Z/2"), (5, "Z/4"), (6, "Z/2 + Z/4")]
+      _ <- runCase "Moore M(Z/2,4) (4..7)" (mooreSpace 2 4) 4 7 Nothing
+             [(4, "Z/2"), (5, "Z/2"), (6, "Z/4"), (7, "Z/2 + Z/4")]
+      _ <- runCase "Moore M(Z/3,2) (2..6)" m32 2 6 Nothing
+             [(2, "Z/3"), (3, "Z/3"), (4, "0"), (5, "Z/9"), (6, "Z/3 + Z/3 + Z/3")]
+      _ <- runCase "Moore M(Z/4,2) (2..5)" m42 2 5 Nothing
+             [(2, "Z/4"), (3, "Z/8"), (4, "Z/2 + Z/2"), (5, "Z/2 + Z/2 + Z/2 + Z/4")]
+      _ <- runCase "CP^2 (2..7)" cp2 2 7 Nothing
+             [(2, "Z"), (3, "0"), (4, "0"), (5, "Z"), (6, "Z/2"), (7, "Z/2")]
+      pure ()
+
+    ["cartan"] -> do
+      verifyCartanBarMatchesWbar 2 6
+      verifyCartanBarMatchesWbar 3 6
+      cartanReport 3 0 3 10
+      cartanReport 3 3 2 7
+      cartanReport 3 3 3 8
+      cartanReport 3 3 4 9
+      cartanReport 3 3 5 10
+      let cb32 = cartanBarComplex @(ZLoc 3) 3
+          red32 = morseReduceEffective cb32 12
+          rawD = [ length (basisOf cb32 q) | q <- [0 .. 12] ]
+          locD = [ length (basisOf (redBot red32) q) | q <- [0 .. 12] ]
+          homs = [ (q, showHomology (fst (homologyOf (redBot red32) q))) | q <- [0 .. 10] ]
+      printf "=== Modele algebrique CartanBar(Z/3, 2) (deg 0..12, zero simplexe !) ===\n"
+      printf "  dims bar brut        : %s (total = %d)\n" (show rawD) (sum rawD)
+      printf "  dims Cartan 3-local  : %s (total = %d)\n" (show locD) (sum locD)
+      printf "  H_* (deg 0..10)      : %s\n\n"
+        (unwords [ "H_" ++ show q ++ "=" ++ s | (q, s) <- homs, s /= "0" ])
+      pure ()
+
+    ["push"] -> do
+      _ <- runCase "S^5 entier (5..8)" (sphere 5) 5 8 Nothing
+             [(5, "Z"), (6, "Z/2"), (7, "Z/2"), (8, "Z/24")]
+      _ <- runCase "S^3 5-local (3..10)" (sphere 3) 3 10 (Just 5)
+             [(3, "Z"), (4, "0"), (5, "0"), (6, "0"), (7, "0"), (8, "0"), (9, "0"), (10, "Z/5")]
+      _ <- runCase "Moore M(Z/2,2) (2..5)" (mooreSpace 2 2) 2 5 Nothing
+             [(2, "Z/2"), (3, "Z/4"), (4, "Z/4"), (5, "Z/2 + Z/2 + Z/2")]
+      _ <- runCase "S^3 3-local (3..9)" (sphere 3) 3 9 (Just 3)
+             [(3, "Z"), (4, "0"), (5, "0"), (6, "Z/3"), (7, "0"), (8, "0"), (9, "Z/3")]
+      pure ()
+
+    ["bench"] -> runBench
+    []        -> runBench
+    _         -> usage
+  where
+    runBench = do
+      t0 <- getMonotonicTime
+      _ <- runCase "S^2 (2..6)" (sphere 2) 2 6 Nothing
+             [(2, "Z"), (3, "Z"), (4, "Z/2"), (5, "Z/2"), (6, "Z/12")]
+      _ <- runCase "S^3 entier (3..6)" (sphere 3) 3 6 Nothing
+             [(3, "Z"), (4, "Z/2"), (5, "Z/2"), (6, "Z/12")]
+      _ <- runCase "S^3 3-local (3..7)" (sphere 3) 3 7 (Just 3)
+             [(3, "Z"), (4, "0"), (5, "0"), (6, "Z/3"), (7, "0")]
+      _ <- runCase "S^3 2-local (3..7)" (sphere 3) 3 7 (Just 2)
+             [(3, "Z"), (4, "Z/2"), (5, "Z/2"), (6, "Z/4"), (7, "Z/2")]
+      _ <- runCase "S^4 entier (4..7)" (sphere 4) 4 7 Nothing
+             [(4, "Z"), (5, "Z/2"), (6, "Z/2"), (7, "Z/12 + Z")]
+      t1 <- getMonotonicTime
+      printf "TOTAL BENCH HASKELL : %.4fs\n" (t1 - t0)
