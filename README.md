@@ -24,11 +24,24 @@ Given a 1-connected simplicial set $X$ (spheres $S^n$, Moore spaces $M(\mathbb{Z
 
 ## Verified calculations (zero hand-coded $k$-invariants)
 
-### End-to-end simplicial Lean 4 certificates (from `sphere n` in pure `decide`)
+### End-to-end simplicial Lean 4 certificates (from minimal simplicial spaces in pure `decide`)
 - $S^2$: $\pi_2..\pi_5 = \mathbb{Z},\; \mathbb{Z},\; \mathbb{Z}/2,\; \mathbb{Z}/2$ (`lean/EffectiveHomology/Certificates/EndToEndS2.lean`)
 - $S^3$: $\pi_3..\pi_5 = \mathbb{Z},\; \mathbb{Z}/2,\; \mathbb{Z}/2$ (`EndToEndS3.lean`)
 - $S^4$: $\pi_4..\pi_6 = \mathbb{Z},\; \mathbb{Z}/2,\; \mathbb{Z}/2$ (`EndToEndS4.lean`)
 - $S^5$: $\pi_5..\pi_7 = \mathbb{Z},\; \mathbb{Z}/2,\; \mathbb{Z}/2$ (`EndToEndS5.lean`)
+- $M(\mathbb{Z}/2, 2)$: $\pi_2..\pi_3 = \mathbb{Z}/2,\; \mathbb{Z}/4$ (`EndToEndMoore22.lean`)
+- $\mathbb{C}P^2$: $\pi_2..\pi_6 = \mathbb{Z},\; 0,\; 0,\; \mathbb{Z},\; \mathbb{Z}/2$ (`EndToEndCP2.lean`)
+- $C_5^{1,1} = \mathbb{R}P^6/\mathbb{R}P^2$: $\pi_3..\pi_4 = \mathbb{Z}/2,\; 0$ (`EndToEndC5_1_1.lean`)
+
+### Zero-simplex algebraic Cartan–GEMM towers (`SSM.CartanTower`, exact for $k < 6p - 6$)
+- $\pi_{3..11}(S^3)_{(3)} = [\mathbb{Z}, 0, 0, \mathbb{Z}/3, 0, 0, \mathbb{Z}/3, \mathbb{Z}/3, 0]$ in **0.007 s** (`CertS3_3loc_11_Cartan.lean`)
+- $\pi_{3..18}(S^3)_{(5)} = [\mathbb{Z}, 0^6, \mathbb{Z}/5, 0^6, \mathbb{Z}/5, \mathbb{Z}/5]$ in **0.008 s** (`CertS3_5loc_18_Cartan.lean`)
+- $\pi_{3..26}(S^3)_{(7)} = [\mathbb{Z}, 0^{10}, \mathbb{Z}/7, 0^{10}, \mathbb{Z}/7, \mathbb{Z}/7]$ in **0.013 s** (`CertS3_7loc_26_Cartan.lean`)
+
+### Unstable & $\mathbb{C}$-Motivic Adams Spectral Sequences (`SSM.LambdaAlgebra`, `SSM.MotivicLambda`, `LambdaCert.lean`)
+- **One-pass Curtis / Barannikov persistence algorithm** on $\Lambda$ and $\Lambda(n)$ (stems $0..18$, $s \le 11$ in **7.03 s**, 257 MiB RSS): computes UASS $E_2^{s, n+k}(S^n)$ for all spheres simultaneously, explicit EHP differentials $d_r^{\mathrm{EHP}}$, and stable permanent cycles with spheres of origin ($h_1..h_4$, $c_0$, $d_0$, $e_0$, $f_0$, $P^2 h_1^2$).
+- **$\mathbb{C}$-motivic $\Lambda^{\mathrm{mot}}$ over $\mathbb{F}_2[\tau]$** (stems $0..18$, $s \le 11$ in **84.1 s**, 378 MiB RSS): computes the chromatic cofiber $C(\tau) = H(\Lambda^{\mathrm{mot}}/(\tau)) \simeq E_2^{\mathrm{ANSS}}$ (Gheorghe–Wang–Xu), full $\mathbb{C}$-motivic $\mathrm{Ext}_{\mathcal{A}^{\mathrm{mot}}}$ with exact $\tau$-torsion drops ($h_1^4..h_1^{11}$, $h_1^r c_0$, $P h_1^r$, $h_1^4 d_0$, $P h_1^2 c_0$), and unstable motivic $C(\tau)$ on $S^2..S^5$.
+- **Lean 4 pure-kernel verification (`lean/EffectiveHomology/LambdaCert.lean`)**: proves $\tau h_1^3 = h_0^2 h_2$, $d^2 = 0$ + motivic weight homogeneity through stem 8, and UASS/stable Adams $E_2$-pages by pure `decide`.
 
 ### Higher stems, $p$-local towers, Moore spaces, projective spaces & mixed wedges (SNF Lean 4 certified)
 | Space / Mode | Computed homotopy groups | Lean 4 certificate |
@@ -83,6 +96,9 @@ cabal run ssm -- susp-cp 3 1 8 --p-local 2
 cabal run ssm -- cp-moore 2 9 0 5
 cabal run ssm -- rp-trunc 2 6 0 6
 cabal run ssm -- cartan
+cabal run ssm -- cartan-tower
+cabal run ssm -- lambda 18 11
+cabal run ssm -- motivic 18 11
 ```
 (Or directly with `ghc -O2 -isrc -iapp app/Main.hs -o ssm-bin`.)
 
@@ -91,7 +107,9 @@ cabal run ssm -- cartan
 cd lean
 lake build
 ```
-All **120 Lake jobs** (10 theory modules + 4 end-to-end simplicial witnesses + 44 SNF certificates) compile with **0 errors, 0 warnings, 0 `sorry`, and 0 `native_decide`**.
+*(Tip for cold builds from scratch: compile the four heavy sphere witnesses `EndToEndS2`, `EndToEndS3`, `EndToEndS4`, `EndToEndS5` one at a time via `lake build EffectiveHomology.Certificates.EndToEndS<n>` before running `lake build`, to avoid peak parallel RAM spikes.)*
+
+All **12 core theory modules**, **7 end-to-end simplicial witnesses**, and **47 SNF certificates** (66 modules total) compile with **0 errors, 0 warnings, 0 `sorry`, and 0 `native_decide`**.
 
 ---
 

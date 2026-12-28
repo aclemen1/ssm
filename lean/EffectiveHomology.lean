@@ -8,10 +8,15 @@ import EffectiveHomology.Reduction
 import EffectiveHomology.CertSNF
 import EffectiveHomology.ChainAlgebra
 import EffectiveHomology.SimplicialCert
+import EffectiveHomology.ExtraSpaces
+import EffectiveHomology.LambdaCert
 import EffectiveHomology.Certificates.EndToEndS2
 import EffectiveHomology.Certificates.EndToEndS3
 import EffectiveHomology.Certificates.EndToEndS4
 import EffectiveHomology.Certificates.EndToEndS5
+import EffectiveHomology.Certificates.EndToEndMoore22
+import EffectiveHomology.Certificates.EndToEndCP2
+import EffectiveHomology.Certificates.EndToEndC5_1_1
 import EffectiveHomology.Certificates.CertS2
 import EffectiveHomology.Certificates.CertS3
 import EffectiveHomology.Certificates.CertS4
@@ -56,3 +61,6 @@ import EffectiveHomology.Certificates.CertC5_1_1
 import EffectiveHomology.Certificates.CertRP7_2
 import EffectiveHomology.Certificates.CertRP4_1
 import EffectiveHomology.Certificates.CertRP5_1
+import EffectiveHomology.Certificates.CertS3_3loc_11_Cartan
+import EffectiveHomology.Certificates.CertS3_5loc_18_Cartan
+import EffectiveHomology.Certificates.CertS3_7loc_26_Cartan

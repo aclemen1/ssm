@@ -3,11 +3,15 @@
 
 module Main (main) where
 
+import Data.Map.Strict qualified as M
 import GHC.Clock (getMonotonicTime)
 import SSM.Cartan
+import SSM.CartanTower
 import SSM.Certificate
-import SSM.Chain (ZLoc, basisOf, homologyOf, morseReduceEffective, redBot)
-import SSM.EMSpaces (attachMooreToCP, changC4, cpSpace, rpTruncated)
+import SSM.Chain (Gen (..), ZLoc, basisOf, homologyOf, identityReduction, morseReduceEffective, redBot, redF)
+import SSM.EMSpaces (AbSimplicialGroup (..), attachMooreToCP, changC4, cocycleToTwistingOperator, cpSpace, emCompressed, mkEMOracle, rpTruncated)
+import SSM.LambdaAlgebra
+import SSM.MotivicLambda
 import SSM.SNF
 import SSM.Simplicial
 import SSM.Whitehead
@@ -130,6 +134,66 @@ main = do
       in do
         inspectSpace sp (b + s)
         runCustom sp (a + 1 + s) maxK flags ("cert_S" ++ show s ++ "RP" ++ show b ++ "_" ++ show a ++ "_" ++ show maxK)
+    ("lambda":rest) -> do
+      let (maxStem, maxS) = case rest of
+            [kStr, sStr] -> (read kStr, read sStr)
+            [kStr]       -> (read kStr, 10)
+            _            -> (16, 10)
+      _ <- verifyLambdaAxioms (min 14 maxStem)
+      curtisExactReport maxStem maxS
+      pure ()
+    ("motivic":rest) -> do
+      let (maxStem, maxS) = case rest of
+            [kStr, sStr] -> (read kStr, read sStr)
+            [kStr]       -> (read kStr, 10)
+            _            -> (16, 10)
+      motivicReport maxStem maxS
+      pure ()
+    ["cartan-tower"] -> do
+      verifyCartanModels
+      (_, cert3) <- cartanWhiteheadS3 3 11
+      writeFile "../lean/EffectiveHomology/Certificates/CertS3_3loc_11_Cartan.lean"
+        (renderLeanCertificate "cert_S3_3loc_11_Cartan" cert3)
+      (_, cert5) <- cartanWhiteheadS3 5 18
+      writeFile "../lean/EffectiveHomology/Certificates/CertS3_5loc_18_Cartan.lean"
+        (renderLeanCertificate "cert_S3_5loc_18_Cartan" cert5)
+      (_, cert7) <- cartanWhiteheadS3 7 26
+      writeFile "../lean/EffectiveHomology/Certificates/CertS3_7loc_26_Cartan.lean"
+        (renderLeanCertificate "cert_S3_7loc_26_Cartan" cert7)
+      pure ()
+    ("cartan-s3":pStr:kStr:flags) ->
+      let p = read pStr; maxK = read kStr
+          (_, mCert) = parseFlags flags
+      in do
+        (_, cert) <- cartanWhiteheadS3 p maxK
+        case mCert of
+          Just fp -> writeFile fp (renderLeanCertificate ("cert_S3_" ++ show p ++ "loc_" ++ show maxK ++ "_Cartan") cert)
+          Nothing -> pure ()
+    ["check-fk"] -> do
+      let showF1 k m = do
+            let sp = attachMooreToCP k m
+                red0 = identityReduction (ssChainCx @Int sp)
+                (hom, _) = homologyOf (redBot red0) 2
+                s = head (homSummands hom)
+                oracle = mkEMOracle @Int True
+                basisM = basisOf (redBot red0) 2
+                idxOf = M.fromList (zip basisM [0 :: Int ..])
+                cocMap = M.fromList (zip [0 :: Int ..] (summandCocycle s))
+                tau g =
+                  M.foldlWithKey'
+                    (\acc g0 c -> acc + c * (cocMap M.! (idxOf M.! g0)))
+                    0 (redF red0 2 (GSimplex g)) `mod` m
+                maxQ = 2 * k + 2
+                (fGrp, redF0) = emCompressed oracle m 1 (maxQ + 1)
+                tw = cocycleToTwistingOperator sp 2 m tau
+                eSp = twistedCartesianProduct sp fGrp tw "F"
+                redE = ezTwistedReduction sp (abSS fGrp) red0 redF0 eSp
+                cx = redBot redE
+            printf "F_{%d,%d}: %s\n" k m
+              (unwords [ "H_" ++ show q ++ "=" ++ showHomology (fst (homologyOf cx q)) | q <- [2 .. maxQ] ])
+      mapM_ (showF1 1) [2, 3, 4, 5]
+      mapM_ (showF1 2) [2, 3, 4, 5]
+      mapM_ (showF1 3) [2, 3, 4, 5]
     ["chang"] -> do
       -- 1. Calibration Jin & Zhu (2024, arXiv:2402.11226)
       let c5eta  = suspend (cpSpace 2)
@@ -207,6 +271,16 @@ main = do
       (_, eeS5) <- whiteheadTowerEndToEnd (sphere 5) "sphere 5" 5 7
       writeFile (dir ++ "EndToEndS5.lean") (renderEndToEndCertificate "S5" eeS5)
       printf "  [END2END] Generated EndToEndS2, EndToEndS3, EndToEndS4, EndToEndS5!\n"
+
+    ["end2end-extra"] -> do
+      let dir = "../lean/EffectiveHomology/Certificates/"
+      (_, eeM22) <- whiteheadTowerEndToEnd (mooreSpace 2 2) "mooreSpace 2 2" 2 3
+      writeFile (dir ++ "EndToEndMoore22.lean") (renderEndToEndCertificate "Moore22" eeM22)
+      (_, eeCP2) <- whiteheadTowerEndToEnd (cpSpace 2) "cpSpace" 2 6
+      writeFile (dir ++ "EndToEndCP2.lean") (renderEndToEndCertificate "CP2" eeCP2)
+      (_, eeC511) <- whiteheadTowerEndToEnd (rpTruncated 2 6) "rpTruncated 2 6" 3 4
+      writeFile (dir ++ "EndToEndC5_1_1.lean") (renderEndToEndCertificate "C5_1_1" eeC511)
+      printf "  [END2END-EXTRA] Generated EndToEndMoore22 (2..3), EndToEndCP2 (2..6), EndToEndC5_1_1 (3..4)!\n"
 
     ["certs"] -> do
       let dir = "../lean/EffectiveHomology/Certificates/"

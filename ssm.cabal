@@ -16,8 +16,11 @@ library
     SSM.Simplicial
     SSM.EMSpaces
     SSM.Cartan
+    SSM.CartanTower
     SSM.Whitehead
     SSM.Certificate
+    SSM.LambdaAlgebra
+    SSM.MotivicLambda
   hs-source-dirs:   src
   default-language: GHC2021
   ghc-options:      -O2 -Wall -Wno-name-shadowing -Wno-x-partial -Wno-incomplete-uni-patterns
