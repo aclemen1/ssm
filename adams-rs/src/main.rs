@@ -16,6 +16,8 @@ use std::thread;
 use std::time::Instant;
 
 mod massey_ext;
+mod minres_p3;
+mod odd_lambda;
 
 const MAX_LEN: usize = 20;
 
@@ -1845,6 +1847,24 @@ fn main() {
         Some("unstable-massey") => {
             massey_ext::run_unstable_massey();
         }
+        Some("odd") => {
+            let p: u8 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(5);
+            let max_stem: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(100);
+            let max_s: usize = args.get(4).and_then(|s| s.parse().ok()).unwrap_or(16);
+            let max_n: Option<usize> = args.get(5).and_then(|s| s.parse().ok());
+            odd_lambda::run_odd(p, max_stem, max_s, max_n, num_threads);
+        }
+        Some("minres") => {
+            let p: u8 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(3);
+            let max_k: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(88);
+            let max_s: usize = args.get(4).and_then(|s| s.parse().ok()).unwrap_or(31);
+            let spheres: Vec<usize> = args
+                .get(5)
+                .map(|s| s.split(',').filter_map(|x| x.parse::<usize>().ok()).collect())
+                .filter(|v: &Vec<usize>| !v.is_empty())
+                .unwrap_or_else(|| vec![3, 5, 7]);
+            minres_p3::run_minres(p, max_k, max_s, &spheres);
+        }
         _ => {
             eprintln!("Usage:");
             eprintln!("  adams-rs curtis          <maxStem> <maxS> [--threads=N]");
@@ -1852,6 +1872,8 @@ fn main() {
             eprintln!("  adams-rs massey          <maxStem> <maxS>");
             eprintln!("  adams-rs quad            <maxStem> <maxS>");
             eprintln!("  adams-rs unstable-massey");
+            eprintln!("  adams-rs odd             <p> <maxStem> <maxS> [maxOddN] [--threads=N]");
+            eprintln!("  adams-rs minres          <p> <maxStem> <maxS> [commaSpheres]");
             std::process::exit(1);
         }
     }
