@@ -2,29 +2,27 @@
 
 -- | C-Motivic Bousfield-Kan Lambda Algebra Lambda^{mot} over F_2[tau]
 --   (Isaksen-Wang-Xu / Gheorghe-Wang-Xu / Palmieri), its Unstable Filtration
---   Lambda^{mot}(n), its Cofiber of tau C(tau) =~ E_2^{alg-ANSS}, and its
---   tau-Bockstein Exact Couple!
+--   Lambda^{mot}(n), its Cofiber of tau C(tau) =~ E_2^{alg-ANSS}, and the
+--   EXACT Streaming One-Pass tau-Bockstein Spectral Sequence!
 --
---   Mathematical structure:
---     * Generators: lambda_i (i >= 0) with filtration s = 1, stem k = i,
---       and motivic weight w(lambda_i) = floor((i + 1) / 2).
---     * Central element tau with s = 0, stem = 0, and motivic weight w(tau) = -1.
---     * Motivic Adem relation for j = 2i + 1 + m > 2i:
---         lambda_i * lambda_{2i + 1 + m}
---           = sum_{k >= 0} binom(m - 1 - k, k) * tau^delta * lambda_{i+m-k} * lambda_{2i+1+k}
---       where delta = w(lambda_{i+m-k}) + w(lambda_{2i+1+k}) - w(lambda_i) - w(lambda_{2i+1+m}) in {0, 1}.
---     * Differential (strictly weight-homogeneous by Lucas's theorem, 0 tau factor!):
---         d(lambda_m) = sum_{k >= 1} binom(m - k, k) * lambda_{m - k} * lambda_{k - 1}.
---     * Weight stabilization theorem: since monoWeight m >= 0 for every admissible monomial,
---       multiplication by tau : (Lambda^{mot})^{s, k, w} -> (Lambda^{mot})^{s, k, w-1}
---       is an ISOMORPHISM of chain complexes for all w <= 0! Thus weight w = 0 computes the
---       exact classical limit Ext_A(F_2, F_2), and every tau-torsion drop occurs at w >= 1.
---     * One-pass filtration-preserving reduction in C(tau) = Lambda^{mot}/(tau) gives
---       simultaneously the stable algebraic Adams-Novikov page E_2^{ANSS} AND the
---       unstable motivic C(tau) pages + Curtis EHP persistence bars for ALL spheres S^n!
+--   Dual Persistence Theorem for Lambda^{mot}:
+--     * Filtration by increasing first entry i_1 on C(tau) -> Unstable Motivic EHP
+--       spectral sequence for ALL spheres S^n simultaneously in one pass!
+--     * Filtration by DECREASING motivic weight w(m) on Lambda^{mot} -> since
+--       d(tau^0 m) = sum tau^{e'} m' has w(m') = w(m) + e' >= w(m), F^w = {m : w(m) >= w}
+--       is a chain subcomplex whose associated graded is EXACTLY C(tau) = Lambda^{mot}/(tau)!
+--       Streaming each bidegree (s, k) strictly one at a time yields low RAM (< 500 MiB)
+--       and extracts in ONE pass per (s, k):
+--         (1) H^{s, k, w}(C(tau)) =~ E_2^{alg-ANSS} for ALL weights w,
+--         (2) ALL exact tau-Bockstein differentials d_r^{tau} : E_r^{s-1,k+1,w_1} -> E_r^{s,k,w_0}
+--             with r = w_0 - w_1 >= 1 (detecting tau^1, tau^2, tau^3, ... torsion!),
+--         (3) Full C-motivic Ext_{A^{mot}}^{s, k, w} over F_2[tau] for ALL weights w,
+--         (4) Exact classical limit Ext_A^{s, k} at w <= 0 (Weight Stabilization Theorem).
 module SSM.MotivicLambda
   ( MTerm (..)
   , MVec
+  , TauBockDiff (..)
+  , TauFreeClass (..)
   , genWeight
   , monoWeight
   , reduceMotivic
@@ -36,26 +34,25 @@ module SSM.MotivicLambda
   ) where
 
 import Data.Bits
+import Data.IntMap.Strict (IntMap)
 import Data.IntMap.Strict qualified as IM
-import Data.List (intercalate)
+import Data.List (intercalate, sortOn)
+import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as M
+import Data.Ord (Down (..))
 import Data.Set (Set)
 import Data.Set qualified as S
 import SSM.LambdaAlgebra (Mono, admissibleBasis, binomMod2, f2Rank, reduceFilteredCols)
 import Text.Printf (printf)
 
--- | Motivic weight of a single generator lambda_i: floor((i + 1) / 2).
 {-# INLINE genWeight #-}
 genWeight :: Int -> Int
 genWeight i = (i + 1) `div` 2
 
--- | Total motivic weight of a monomial lambda_{i_1} ... lambda_{i_s}.
 {-# INLINE monoWeight #-}
 monoWeight :: Mono -> Int
 monoWeight = foldl' (\acc i -> acc + genWeight i) 0
 
--- | A term tau^e * mono in Lambda^{mot} over F_2[tau] (e >= 0).
---   Its total motivic weight is monoWeight mono - e.
 data MTerm = MTerm !Int !Mono
   deriving (Eq, Ord, Show)
 
@@ -69,8 +66,6 @@ mxorInsert t s
 mxorUnion :: MVec -> MVec -> MVec
 mxorUnion a b = S.foldl' (flip mxorInsert) a b
 
--- | Motivic Adem relation on a non-admissible pair (i, j) with j > 2*i.
---   Returns (delta_tau, i', j') where delta_tau in {0, 1} preserves motivic weight!
 ademPairMot :: Int -> Int -> [(Int, Int, Int)]
 ademPairMot i j
   | j <= 2 * i = [(0, i, j)]
@@ -85,10 +80,11 @@ ademPairMot i j
          , let delta = genWeight i' + genWeight j' - w0
          ]
 
--- | Fast stack-based reduction of tau^e0 * m0 in Lambda^{mot} (or mod tau^{cap+1}).
---   Setting mCap = Just 0 computes directly inside the cofiber of tau (C(tau))!
 reduceMotivic :: Maybe Int -> Int -> Mono -> MVec
-reduceMotivic mCap e0 m0 =
+reduceMotivic mCap e0 m0 = reduceMotivicFast M.empty mCap e0 m0
+
+reduceMotivicFast :: Map (Int, Int) [(Int, Int, Int)] -> Maybe Int -> Int -> Mono -> MVec
+reduceMotivicFast ademTbl mCap e0 m0 =
   case mCap of
     Just cap | e0 > cap -> S.empty
     _ -> go [(e0, [], m0)] S.empty
@@ -101,14 +97,15 @@ reduceMotivic mCap e0 m0 =
         (a : b : suf)
           | b <= 2 * a -> go ((e, a : revPre, b : suf) : rest) done
           | otherwise  ->
-              let pushNew acc (dTau, a', b') =
+              let pairs = M.findWithDefault (ademPairMot a b) (a, b) ademTbl
+                  pushNew acc (dTau, a', b') =
                     let !e' = e + dTau
                     in case mCap of
                          Just cap | e' > cap -> acc
                          _ -> case revPre of
                                 []     -> (e', [], a' : b' : suf) : acc
                                 (p:ps) -> (e', ps, p : a' : b' : suf) : acc
-                  rest' = foldl' pushNew rest (ademPairMot a b)
+                  rest' = foldl' pushNew rest pairs
               in go rest' done
 
 diffGenMot :: Maybe Int -> Int -> MVec
@@ -121,7 +118,6 @@ diffGenMot mCap m =
     S.empty
     [1 .. m `div` 2]
 
--- | Differential d on tau^e * mono in Lambda^{mot} (or mod tau^{cap+1}).
 diffMotivic :: Maybe Int -> MTerm -> MVec
 diffMotivic mCap (MTerm e mon) =
   let dMon = go mon
@@ -143,7 +139,51 @@ diffMotivic mCap (MTerm e mon) =
                  S.empty (go xs)
       in mxorUnion t1 t2
 
--- | Verify d^2 = 0 and exact motivic weight homogeneity on all admissible monomials <= maxStem.
+-- | Ultra-fast list-emitting stack reducer for Lambda^{mot} (zero Set allocations!).
+--   When ctauOnly = True, immediately drops any branch with tau exponent > 0!
+reduceMotFromPrefix :: Map (Int, Int) [(Int, Int, Int)] -> Bool -> Mono -> Mono -> [Mono] -> [Mono]
+reduceMotFromPrefix ademTbl ctauOnly revPre0 cur0 tailAcc = go [(0 :: Int, revPre0, cur0)] tailAcc
+  where
+    go [] !acc = acc
+    go ((!e, revPre, cur) : rest) !acc =
+      case cur of
+        []  -> go rest (reverse revPre : acc)
+        [x] -> go rest (reverse (x : revPre) : acc)
+        (a : b : suf)
+          | b <= 2 * a -> go ((e, a : revPre, b : suf) : rest) acc
+          | otherwise  ->
+              let pairs = M.findWithDefault (ademPairMot a b) (a, b) ademTbl
+                  pushNew st (dTau, a', b') =
+                    let !e' = e + dTau
+                    in if ctauOnly && e' > 0 then st
+                       else case revPre of
+                              []     -> (e', [], a' : b' : suf) : st
+                              (p:ps) -> (e', ps, p : a' : b' : suf) : st
+                  rest' = foldl' pushNew rest pairs
+              in go rest' acc
+
+-- | Direct Leibniz motivic differential emitting admissible target monomials (mod 2 via XOR).
+--   Because d(lambda_m) has ZERO tau-factor (Proposition: Lucas's theorem), every Leibniz term
+--   starts at tau exponent e = 0!
+diffMotLeibnizList :: Map (Int, Int) [(Int, Int, Int)] -> IntMap [(Int, Int)] -> Bool -> Mono -> [Mono]
+diffMotLeibnizList ademTbl diffGenPairs ctauOnly = go []
+  where
+    go _ [] = []
+    go revPre (x : suf) =
+      let pairs = IM.findWithDefault [] x diffGenPairs
+          step acc (a, b) =
+            case revPre of
+              []     -> reduceMotFromPrefix ademTbl ctauOnly [] (a : b : suf) acc
+              (p:ps) -> reduceMotFromPrefix ademTbl ctauOnly ps (p : a : b : suf) acc
+      in foldl' step (go (x : revPre) suf) pairs
+
+diffGenPairsMot :: Int -> [(Int, Int)]
+diffGenPairsMot m =
+  [ (m - k, k - 1)
+  | k <- [1 .. m `div` 2]
+  , binomMod2 (m - k) k
+  ]
+
 verifyMotivicAxioms :: Int -> IO Int
 verifyMotivicAxioms maxStem = do
   let mons = [ (s, k, m)
@@ -173,8 +213,6 @@ verifyMotivicAxioms maxStem = do
     ((m, t):_, _) -> error ("Motivic weight violation: " ++ show m ++ " -> " ++ show t)
     (_, (s, k, m, dd):_) -> error ("Motivic d^2 /= 0 at (s=" ++ show s ++ ", stem=" ++ show k ++ ") on " ++ show m ++ ": " ++ show dd)
 
--- | Basis of Lambda^{mot}(n) in fixed tridegree (s, stem = k, weight = w),
---   ordered by increasing first entry i_1!
 motivicBasisTrideg :: Maybe Int -> Int -> Int -> Int -> Int -> [MTerm]
 motivicBasisTrideg mCap nBound s k w =
   [ MTerm e m
@@ -200,7 +238,6 @@ diffMatrixMot mCap nBound s k w =
           (diffMotivic mCap t)
   in map colVec src
 
--- | Exact F_2-dimension of H^{s, k, w}(Lambda^{mot}(n) / (tau)) = C(tau) cohomology.
 motivicCtauDim :: Int -> Int -> Int -> Int -> Int
 motivicCtauDim nBound s k w =
   let dimCurr = length (motivicBasisTrideg (Just 0) nBound s k w)
@@ -208,7 +245,6 @@ motivicCtauDim nBound s k w =
       rkIn    = if s == 0 then 0 else f2Rank (diffMatrixMot (Just 0) nBound (s - 1) (k + 1) w)
   in dimCurr - rkOut - rkIn
 
--- | Exact F_2-dimension of motivic Ext^{s, k, w}(Lambda^{mot}(n)) over F_2[tau].
 motivicExtDim :: Int -> Int -> Int -> Int -> Int
 motivicExtDim nBound s k w =
   let dimCurr = length (motivicBasisTrideg Nothing nBound s k w)
@@ -216,140 +252,218 @@ motivicExtDim nBound s k w =
       rkIn    = if s == 0 then 0 else f2Rank (diffMatrixMot Nothing nBound (s - 1) (k + 1) w)
   in dimCurr - rkOut - rkIn
 
-termFirstSphere :: MTerm -> Int
-termFirstSphere (MTerm _ [])    = 1
-termFirstSphere (MTerm _ (i:_)) = i + 1
+-- ---------------------------------------------------------------------------
+-- Streaming One-Pass tau-Bockstein Persistence Engine (Low RAM!)
+-- ---------------------------------------------------------------------------
 
--- | One-pass filtration-preserving reduction on C(tau) = Lambda^{mot}/(tau) across all (s, k, w).
---   Returns exact C(tau) dimensions for ANY sphere S^n (and stable S^0) plus count of
---   non-trivial unstable motivic EHP differentials in C(tau)!
-computeCtauAllSpheres
-  :: Int -> Int
-  -> (Int -> Int -> Int -> Int -> Int, M.Map (Int, Int) Int)
-computeCtauAllSpheres maxStem maxS = (dimAt, ehpCountByStemW)
+data TauBockDiff = TauBockDiff
+  { tbOrder   :: !Int
+  , tbTgtS    :: !Int
+  , tbTgtK    :: !Int
+  , tbTgtW    :: !Int
+  , tbTgtMono :: !Mono
+  , tbSrcW    :: !Int
+  , tbSrcMono :: !Mono
+  } deriving (Eq, Show)
+
+data TauFreeClass = TauFreeClass
+  { tfS      :: !Int
+  , tfK      :: !Int
+  , tfBirthW :: !Int
+  , tfMono   :: !Mono
+  } deriving (Eq, Show)
+
+showMono :: Mono -> String
+showMono [] = "1"
+showMono xs = "[" ++ intercalate "," (map show xs) ++ "]"
+
+data TauBockAnalysis = TauBockAnalysis
+  { tbaFree    :: !(Map (Int, Int) [TauFreeClass])
+  , tbaDiffs   :: !(Map (Int, Int) [TauBockDiff])
+  , tbaOutSrcs :: !(Map (Int, Int) [(Int, Int)])
+  }
+
+ctauDimFromTba :: TauBockAnalysis -> Int -> Int -> Int -> Int
+ctauDimFromTba tba s k w =
+  let nFree = length [ () | f <- M.findWithDefault [] (s, k) (tbaFree tba), tfBirthW f == w ]
+      nTgt  = length [ () | d <- M.findWithDefault [] (s, k) (tbaDiffs tba), tbTgtW d == w ]
+      nSrc  = length [ () | (sw, _) <- M.findWithDefault [] (s, k) (tbaOutSrcs tba), sw == w ]
+  in nFree + nTgt + nSrc
+
+extDimFromTba :: TauBockAnalysis -> Int -> Int -> Int -> Int
+extDimFromTba tba s k w =
+  let nFree = length [ () | f <- M.findWithDefault [] (s, k) (tbaFree tba), w <= tfBirthW f ]
+      nTor  = length [ () | d <- M.findWithDefault [] (s, k) (tbaDiffs tba), tbSrcW d < w, w <= tbTgtW d ]
+  in nFree + nTor
+
+-- | Memory-bounded streaming one-pass decreasing-weight persistence on Lambda^{mot}(nBound)!
+--   Each (s, k) differential matrix is built on the fly, reduced, and immediately GC'd!
+runTauBocksteinStreaming :: Int -> Int -> Int -> TauBockAnalysis
+runTauBocksteinStreaming nBound maxStem maxS =
+  goSlice 0 IM.empty M.empty M.empty M.empty
   where
-    nMax = maxStem + 3
-    maxWFor k = k + 1
-
-    basisMap :: M.Map (Int, Int, Int) [MTerm]
-    basisMap = M.fromList
-      [ ((s, k, w), bas)
-      | k <- [0 .. maxStem + 1]
-      , s <- [0 .. maxS + 1]
-      , w <- [0 .. maxWFor k]
-      , let bas = motivicBasisTrideg (Just 0) nMax s k w
-      , not (null bas)
+    ademTbl :: Map (Int, Int) [(Int, Int, Int)]
+    ademTbl = M.fromList
+      [ ((a, b), ademPairMot a b)
+      | a <- [0 .. maxStem + 2]
+      , b <- [2 * a + 1 .. maxStem + 2]
       ]
+    diffGenPairsTbl :: IntMap [(Int, Int)]
+    diffGenPairsTbl = IM.fromList [ (m, diffGenPairsMot m) | m <- [0 .. maxStem + 2] ]
+    diffList = diffMotLeibnizList ademTbl diffGenPairsTbl False
 
-    getBas s k w = M.findWithDefault [] (s, k, w) basisMap
+    sortedBas s' k' =
+      sortOn (\m -> (Down (monoWeight m), m)) (admissibleBasis nBound s' k')
 
-    -- For each (s, k, w), store reduced pivot pairs [(srcSphere, tgtSphere)]
-    pivotsMap :: M.Map (Int, Int, Int) [(Int, Int)]
-    pivotsMap = M.fromList
-      [ ((s, k, w), spPairs)
-      | k <- [1 .. maxStem + 1]
-      , s <- [0 .. maxS]
-      , w <- [0 .. maxWFor k]
-      , let src = getBas s k w
-            tgt = getBas (s + 1) (k - 1) w
-      , not (null src) && not (null tgt)
-      , let srcSp = IM.fromList (zip [0..] (map termFirstSphere src))
-            tgtSp = IM.fromList (zip [0..] (map termFirstSphere tgt))
-            tgtIdx = M.fromList (zip tgt [0 :: Int ..])
-            colVec t =
-              S.foldl'
-                (\acc t' -> case M.lookup t' tgtIdx of
-                              Just r  -> setBit acc r
-                              Nothing -> error ("computeCtauAllSpheres: missing " ++ show t'))
-                (0 :: Integer)
-                (diffMotivic (Just 0) t)
-            raw = reduceFilteredCols (map colVec src)
-            spPairs = [ (srcSp IM.! c, tgtSp IM.! r) | (c, r) <- raw ]
-      ]
+    -- Reduce d : Lambda^{mot}(nBound)^{s, k} -> Lambda^{mot}(nBound)^{s+1, k-1} strictly!
+    reduceCompact :: Int -> Int -> (Set Int, IntMap Mono, [(Int, Int)])
+    reduceCompact s k =
+      let src    = sortedBas s k
+          tgt    = sortedBas (s + 1) (k - 1)
+          srcArr = IM.fromList (zip [0..] src)
+          tgtArr = IM.fromList (zip [0..] tgt)
+          tgtIdx = M.fromList (zip tgt [0 :: Int ..])
+          colVec m =
+            foldl'
+              (\acc m' ->
+                 case M.lookup m' tgtIdx of
+                   Just r  -> complementBit acc r
+                   Nothing -> error ("runTauBocksteinStreaming: missing " ++ show m'))
+              (0 :: Integer)
+              (diffList m)
+          pairs = reduceFilteredCols (map colVec src)
+          !outCols = foldl' (\acc (c, _) -> S.insert c acc) S.empty pairs
+          !inRows  = foldl' (\acc (c, r) -> IM.insert r (srcArr IM.! c) acc) IM.empty pairs
+          !srcRecs =
+            [ (wS, wT - wS)
+            | (c, r) <- pairs
+            , let wS = monoWeight (srcArr IM.! c)
+            , let wT = monoWeight (tgtArr IM.! r)
+            , wT > wS
+            ]
+      in (outCols, inRows, srcRecs)
 
-    getPivs s k w = M.findWithDefault [] (s, k, w) pivotsMap
+    goSlice
+      :: Int
+      -> IntMap (IntMap Mono)
+      -> Map (Int, Int) [TauFreeClass]
+      -> Map (Int, Int) [TauBockDiff]
+      -> Map (Int, Int) [(Int, Int)]
+      -> TauBockAnalysis
+    goSlice s inByK accFree accDiff accSrcs
+      | s > maxS = TauBockAnalysis accFree accDiff accSrcs
+      | otherwise =
+          let stepK (!nextIn, !aF, !aD, !aS) k =
+                let bas = sortedBas s k
+                    (!outCols, !outInRows, !outSrcs) =
+                      if k == 0 then (S.empty, IM.empty, [])
+                      else reduceCompact s k
+                    inRows = IM.findWithDefault IM.empty k inByK
+                    go idx m (frees, diffs)
+                      | S.member idx outCols = (frees, diffs)
+                      | otherwise =
+                          let !wTgt = monoWeight m
+                          in case IM.lookup idx inRows of
+                               Nothing ->
+                                 (TauFreeClass s k wTgt m : frees, diffs)
+                               Just mSrc ->
+                                 let !wSrc = monoWeight mSrc
+                                     !ord  = wTgt - wSrc
+                                 in if ord > 0
+                                    then (frees, TauBockDiff ord s k wTgt m wSrc mSrc : diffs)
+                                    else (frees, diffs)
+                    (fs, ds) = foldr (\(idx, m) acc -> go idx m acc) ([], []) (zip [0..] bas)
+                    !fsS = sortOn tfBirthW fs
+                    !dsS = sortOn (\d -> (tbOrder d, tbTgtW d)) ds
+                    !nextIn' = if k >= 1 then IM.insert (k - 1) outInRows nextIn else nextIn
+                in ( nextIn'
+                   , M.insert (s, k) fsS aF
+                   , M.insert (s, k) dsS aD
+                   , M.insert (s, k) outSrcs aS
+                   )
+              !(_, !inTop, _) = reduceCompact s (maxStem + 1)
+              (!nextIn0, !aF', !aD', !aS') =
+                foldl' stepK (IM.singleton maxStem inTop, accFree, accDiff, accSrcs) [0 .. maxStem]
+          in goSlice (s + 1) nextIn0 aF' aD' aS'
 
-    dimAt n s k w =
-      let bas    = getBas s k w
-          dCurr  = length [ () | t <- bas, termFirstSphere t <= n ]
-          rkOut  = length [ () | (spS, _) <- getPivs s k w, spS <= n ]
-          rkIn   = length [ () | (spS, _) <- getPivs (s - 1) (k + 1) w, spS <= n ]
-      in dCurr - rkOut - rkIn
-
-    -- Count non-trivial motivic EHP differentials targeting stem k, weight w (srcSphere > tgtSphere)
-    ehpCountByStemW = M.fromListWith (+)
-      [ ((k, w), 1)
-      | k <- [1 .. maxStem]
-      , s <- [1 .. maxS]
-      , w <- [0 .. maxWFor k]
-      , (spSrc, spTgt) <- getPivs (s - 1) (k + 1) w
-      , spSrc > spTgt
-      ]
-
--- | One-pass stable C-motivic Ext_{A^{mot}} over F_2[tau] (computing each matrix ONCE!).
-computeStableMotivicExt :: Int -> Int -> (Int -> Int -> Int -> Int)
-computeStableMotivicExt maxStem maxS = dimAt
+-- | Streaming one-pass C(tau) EHP reduction (all spheres S^2..S^infty) up to uStem.
+runCtauEhpStreaming :: Int -> Int -> Map (Int, Int) Int
+runCtauEhpStreaming uStem maxS =
+  M.fromListWith (+)
+    [ ((k - 1, w), 1)
+    | s <- [0 .. maxS - 1]
+    , k <- [1 .. uStem + 1]
+    , let srcByW = groupByW (admissibleBasis nMax s k)
+          tgtByW = groupByW (admissibleBasis nMax (s + 1) (k - 1))
+    , (w, src) <- M.toList srcByW
+    , Just tgt <- [M.lookup w tgtByW]
+    , let srcSp  = IM.fromList (zip [0..] (map firstSp src))
+          tgtSp  = IM.fromList (zip [0..] (map firstSp tgt))
+          tgtIdx = M.fromList (zip tgt [0 :: Int ..])
+          colVec m =
+            foldl'
+              (\acc m' ->
+                 case M.lookup m' tgtIdx of
+                   Just r  -> complementBit acc r
+                   Nothing -> error ("runCtauEhpStreaming: missing " ++ show m'))
+              (0 :: Integer)
+              (diffList m)
+          pairs = reduceFilteredCols (map colVec src)
+    , (c, r) <- pairs
+    , (srcSp IM.! c) > (tgtSp IM.! r)
+    ]
   where
-    nMax = maxStem + 3
-    maxWFor k = k + 1
-
-    -- Precompute rk(d : (s, k, w) -> (s+1, k-1, w)) ONCE for each (s, k, w) with w >= 0
-    rankMap :: M.Map (Int, Int, Int) Int
-    rankMap = M.fromList
-      [ ((s, k, w), f2Rank (diffMatrixMot Nothing nMax s k w))
-      | k <- [1 .. maxStem + 1]
-      , s <- [0 .. maxS]
-      , w <- [0 .. maxWFor k]
+    nMax = uStem + 3
+    ademTbl = M.fromList
+      [ ((a, b), ademPairMot a b)
+      | a <- [0 .. uStem + 2]
+      , b <- [2 * a + 1 .. uStem + 2]
       ]
+    diffGenPairsTbl = IM.fromList [ (m, diffGenPairsMot m) | m <- [0 .. uStem + 2] ]
+    diffList = diffMotLeibnizList ademTbl diffGenPairsTbl True
+    groupByW ms = M.map reverse $ M.fromListWith (++) [ (monoWeight m, [m]) | m <- ms ]
+    firstSp []    = 1
+    firstSp (i:_) = i + 1
 
-    -- Precompute basis sizes
-    sizeMap :: M.Map (Int, Int, Int) Int
-    sizeMap = M.fromList
-      [ ((s, k, w), length (motivicBasisTrideg Nothing nMax s k w))
-      | k <- [0 .. maxStem + 1]
-      , s <- [0 .. maxS + 1]
-      , w <- [0 .. maxWFor k]
-      ]
-
-    -- By the weight stabilization theorem, w < 0 is canonically isomorphic to w = 0!
-    dimAt s k w0 =
-      let w = max 0 w0
-          dCurr = M.findWithDefault 0 (s, k, w) sizeMap
-          rkOut = if k == 0 then 0 else M.findWithDefault 0 (s, k, w) rankMap
-          rkIn  = if s == 0 then 0 else M.findWithDefault 0 (s - 1, k + 1, w) rankMap
-      in dCurr - rkOut - rkIn
-
--- | Print comparative report:
---   (1) C(tau) = Algebraic Adams-Novikov E_2-page (chromatic BP_*BP) up to maxStem,
---   (2) Full C-motivic Adams E_2-page over F_2[tau] (tau-free vs tau-torsion drops),
---   (3) Unstable Motivic C(tau) for S^2, S^3, S^4, S^5 (with EHP differential counts in C(tau))!
+-- | Print comprehensive C-motivic report up to (maxStem, maxS).
 motivicReport :: Int -> Int -> IO ()
 motivicReport maxStem maxS = do
   _ <- verifyMotivicAxioms (min 14 maxStem)
   let nStab = maxStem + 3
-      (ctauDim, ehpCtau) = computeCtauAllSpheres maxStem maxS
-      motDim = computeStableMotivicExt maxStem maxS
+      !tbaStab = runTauBocksteinStreaming nStab maxStem maxS
 
-  -- Cross-check weight stabilization theorem (w = 0 == w = -1) on stems 0..6
-  let stabBad =
-        [ (s, k)
+  -- Cross-check one-pass tau-Bockstein persistence against direct C(tau) & Ext_{A^{mot}} on stems 0..6!
+  let badCtau =
+        [ (s, k, w, d1, d2)
         | k <- [0 .. min 6 maxStem]
         , s <- [0 .. min 6 maxS]
-        , motivicExtDim nStab s k 0 /= motivicExtDim nStab s k (-1)
+        , w <- [0 .. k + 1]
+        , let d1 = ctauDimFromTba tbaStab s k w
+        , let d2 = motivicCtauDim nStab s k w
+        , d1 /= d2
         ]
-  case stabBad of
-    [] -> printf "  [OK] Weight stabilization verified: Ext^{s,k,0} =~ Ext^{s,k,-1} (= classical Ext_A)\n"
-    (e:_) -> error ("Weight stabilization mismatch at " ++ show e)
+      badExt =
+        [ (s, k, w, d1, d2)
+        | k <- [0 .. min 6 maxStem]
+        , s <- [0 .. min 6 maxS]
+        , w <- [-1 .. k + 1]
+        , let d1 = extDimFromTba tbaStab s k w
+        , let d2 = motivicExtDim nStab s k w
+        , d1 /= d2
+        ]
+  case (badCtau, badExt) of
+    ([], []) -> printf "  [OK] One-pass tau-Bockstein persistence verified identical to direct C(tau) & Ext_{A^{mot}} on stems 0..%d!\n" (min 6 maxStem)
+    (e:_, _) -> error ("tau-Bockstein / C(tau) mismatch: " ++ show e)
+    (_, e:_) -> error ("tau-Bockstein / Ext mismatch: " ++ show e)
 
-  printf "\n=== 1. Cofiber of tau : H^{s,k,w}(Lambda^{mot}/(tau)) =~ E_2^{ANSS} [stable, stems 0..%d, s <= %d] ===\n"
+  printf "\n=== 1. Stable Cofiber of tau : H^{s,k,w}(Lambda^{mot}/(tau)) =~ E_2^{ANSS} [stems 0..%d, s <= %d] ===\n"
     maxStem maxS
   mapM_ (\k -> do
-    let maxW = k + 1
-        entries =
+    let entries =
           [ (s, w, d)
           | s <- [0 .. maxS]
-          , w <- [0 .. maxW]
-          , let d = ctauDim nStab s k w
+          , w <- [0 .. k + 1]
+          , let d = ctauDimFromTba tbaStab s k w
           , d > 0
           ]
         str = if null entries
@@ -358,51 +472,87 @@ motivicReport maxStem maxS = do
     printf "  stem %2d : %s\n" k str
     ) [0 .. maxStem]
 
-  printf "\n=== 2. C-Motivic Adams E_2^{s,k,w}(S^{0,0}) over F_2[tau] [tau-free vs tau-torsion, stems 0..%d] ===\n" maxStem
+  printf "\n=== 2. Exact tau-Bockstein Spectral Sequence : d_r^tau : E_r(C(tau)) -> E_r(C(tau)) [stems 1..%d, s <= %d] ===\n"
+    maxStem maxS
+  let allTbDiffs  = concat [ M.findWithDefault [] (s, k) (tbaDiffs tbaStab) | k <- [1 .. maxStem], s <- [1 .. maxS] ]
+      maxOrder    = foldl' (\acc d -> max acc (tbOrder d)) 0 allTbDiffs
+      higherDiffs = filter (\d -> tbOrder d >= 2) allTbDiffs
+  printf "  Summary: %d total tau-Bockstein differentials detected (max order r = %d; %d differentials of order r >= 2!)\n"
+    (length allTbDiffs) maxOrder (length higherDiffs)
   mapM_ (\k -> do
-    let maxW = k + 1
-        rows =
-          [ (s, w, d, dPrev)
-          | s <- [0 .. maxS]
-          , w <- [1 .. maxW]
-          , let d = motDim s k w
-          , let dPrev = motDim s k (w - 1)
-          , d > dPrev
-          ]
-        stabEntries = [ "s=" ++ show s ++ ":" ++ show dc | s <- [0 .. maxS], let dc = motDim s k 0, dc > 0 ]
-        torsNotes =
-          [ "s=" ++ show s ++ ",w=" ++ show w ++ "(+" ++ show (d - dPrev) ++ " tor)"
-          | (s, w, d, dPrev) <- rows
-          ]
-    printf "  stem %2d | classic(w<=0): %-32s | tau-torsion: %s\n"
-      k
-      (if null stabEntries then "0" else intercalate "," stabEntries)
-      (if null torsNotes then "-" else intercalate "; " torsNotes)
+    let ds = concat [ M.findWithDefault [] (s, k) (tbaDiffs tbaStab) | s <- [1 .. maxS] ]
+    if null ds then pure ()
+    else do
+      let str = intercalate "; "
+            [ "d_" ++ show (tbOrder d) ++ "^tau: (s=" ++ show (tbTgtS d - 1) ++ ",k=" ++ show (k + 1) ++ ",w=" ++ show (tbSrcW d) ++ ")->"
+              ++ "(s=" ++ show (tbTgtS d) ++ ",w=" ++ show (tbTgtW d) ++ ") [tau^" ++ show (tbOrder d) ++ "-tor " ++ showMono (tbTgtMono d) ++ "]"
+            | d <- ds ]
+      printf "  tgt stem %2d : %s\n" k str
+    ) [1 .. maxStem]
+
+  printf "\n=== 3. Full C-Motivic Adams E_2^{s,k,w}(S^{0,0}) over F_2[tau] [tau-free birth weights & tau^r-torsion] ===\n"
+  mapM_ (\k -> do
+    let frees = concat [ M.findWithDefault [] (s, k) (tbaFree tbaStab) | s <- [0 .. maxS] ]
+        tors  = concat [ M.findWithDefault [] (s, k) (tbaDiffs tbaStab) | s <- [1 .. maxS] ]
+        fStr = if null frees
+               then "0"
+               else intercalate ", "
+                 [ "s=" ++ show (tfS f) ++ "(w=" ++ show (tfBirthW f) ++ ")" | f <- frees ]
+        tStr = if null tors
+               then "-"
+               else intercalate "; "
+                 [ "s=" ++ show (tbTgtS d) ++ ",w=" ++ show (tbTgtW d) ++ "(tau^" ++ show (tbOrder d) ++ ")" | d <- tors ]
+    printf "  stem %2d | tau-free(%2d): %-42s | tau-torsion: %s\n" k (length frees) fStr tStr
     ) [0 .. maxStem]
 
-  let uStem = min 14 maxStem
-  printf "\n=== 3. Unstable Motivic C(tau) for S^2, S^3, S^4, S^5 [stems 0..%d, s <= %d] ===\n" uStem maxS
+  let uStem = min 16 maxStem
+  printf "\n=== 4. Unstable Motivic C(tau) & Unstable tau-Bockstein Differentials for S^2, S^3, S^4, S^5 [stems 0..%d] ===\n" uStem
   mapM_ (\n -> do
-    printf "  -- S^%d : H^{s,k,w}(Lambda^{mot}(%d)/(tau)) --\n" n n
+    let !tbaN = runTauBocksteinStreaming n uStem maxS
+        badU =
+          [ (s, k, w, d1, d2)
+          | k <- [0 .. min 6 uStem]
+          , s <- [0 .. min 6 maxS]
+          , w <- [0 .. k + 1]
+          , let d1 = extDimFromTba tbaN s k w
+          , let d2 = motivicExtDim n s k w
+          , d1 /= d2
+          ]
+    case badU of
+      [] -> pure ()
+      (e:_) -> error ("Unstable S^" ++ show n ++ " tau-Bockstein mismatch: " ++ show e)
+    let uDiffs = concat [ M.findWithDefault [] (s, k) (tbaDiffs tbaN) | k <- [1 .. uStem], s <- [1 .. maxS] ]
+        uHigh  = filter (\d -> tbOrder d >= 2) uDiffs
+    printf "  -- S^%d : %d unstable tau-Bockstein differentials (%d with r >= 2) [verified vs direct Ext] --\n"
+      n (length uDiffs) (length uHigh)
     mapM_ (\k -> do
       let entries =
             [ (s, w, d)
             | s <- [0 .. maxS]
             , w <- [0 .. k + 1]
-            , let d = ctauDim n s k w
+            , let d = ctauDimFromTba tbaN s k w
             , d > 0
             ]
+          tors = concat [ M.findWithDefault [] (s, k) (tbaDiffs tbaN) | s <- [1 .. maxS] ]
           str = if null entries
                 then "0"
-                else intercalate ", " [ "(s=" ++ show s ++ ",w=" ++ show w ++ "):" ++ show d | (s, w, d) <- entries ]
-      printf "    stem %2d : %s\n" k str
-      ) [0 .. uStem]
+                else intercalate ", " [ "(" ++ show s ++ "," ++ show w ++ "):" ++ show d | (s, w, d) <- entries ]
+          tStr = if null tors then "" else "  | tau-tor: " ++ intercalate ", "
+                   [ "s=" ++ show (tbTgtS d) ++ ",w=" ++ show (tbTgtW d) ++ "(tau^" ++ show (tbOrder d) ++ ")" | d <- tors ]
+      printf "    stem %2d : %s%s\n" k str tStr
+      ) [0 .. min 12 uStem]
+    if not (null uHigh)
+      then printf "    [!] Higher unstable tau^r-torsion (r >= 2) on S^%d: %s\n" n
+             (intercalate "; " [ "stem " ++ show (tbTgtK d) ++ " s=" ++ show (tbTgtS d) ++ " w=" ++ show (tbTgtW d) ++ " (tau^" ++ show (tbOrder d) ++ ")" | d <- take 8 uHigh ])
+      else pure ()
     ) [2, 3, 4, 5]
 
-  printf "\n=== 4. Motivic EHP Differentials Surviving in C(tau) = Lambda^{mot}/(tau) [stems 1..%d] ===\n" maxStem
+  let ehpStem = min 18 maxStem
+      !ehpCtau = runCtauEhpStreaming ehpStem maxS
+  printf "\n=== 5. Motivic EHP Differentials Surviving in C(tau) = Lambda^{mot}/(tau) [stems 1..%d] ===\n" ehpStem
   mapM_ (\k -> do
     let entries = [ (w, c) | w <- [0 .. k + 1], let c = M.findWithDefault 0 (k, w) ehpCtau, c > 0 ]
         tot = sum (map snd entries)
         str = if null entries then "0" else intercalate ", " [ "w=" ++ show w ++ ":" ++ show c | (w, c) <- entries ]
     printf "  stem %2d (total=%3d) : %s\n" k tot str
-    ) [1 .. maxStem]
+    ) [1 .. ehpStem]

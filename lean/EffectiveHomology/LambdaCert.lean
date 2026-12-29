@@ -231,4 +231,52 @@ theorem uass_and_stable_adams_e2_certified :
     uassE2Dim 4 1 3 = 1 ∧ uassE2Dim 4 2 3 = 2 ∧ uassE2Dim 4 3 3 = 2 ∧ uassE2Dim 4 4 3 = 1 := by
   decide
 
+/-! ### 5. Cofibre de tau C(tau) =~ E_2^{ANSS} et tau-torsion dans Lambda^{mot} -/
+
+def motivicBasisTrideg (ctauOnly : Bool) (nBound s k w : Nat) : List MTerm :=
+  (admissibleBasis nBound s k).filterMap fun m =>
+    let wm := monoWeight m
+    if wm ≥ w then
+      let e := wm - w
+      if ctauOnly && e > 0 then none else some (MTerm.mk e m)
+    else none
+
+def diffMatrixMotF2 (ctauOnly : Bool) (nBound s k w : Nat) : List (List Bool) :=
+  let src := motivicBasisTrideg ctauOnly nBound s k w
+  let tgt := motivicBasisTrideg ctauOnly nBound (s + 1) (k - 1) w
+  src.map fun t =>
+    let dt := (diffTerm false t).filter fun t' => !ctauOnly || t'.tauExp == 0
+    tgt.map fun y => dt.any (fun z => z == y)
+
+def motivicCtauDim (nBound s k w : Nat) : Nat :=
+  let dimCurr := (motivicBasisTrideg true nBound s k w).length
+  let rkOut := if k == 0 then 0 else f2Rank (diffMatrixMotF2 true nBound s k w)
+  let rkIn  := if s == 0 then 0 else f2Rank (diffMatrixMotF2 true nBound (s - 1) (k + 1) w)
+  dimCurr - rkOut - rkIn
+
+def motivicExtDim (nBound s k w : Nat) : Nat :=
+  let dimCurr := (motivicBasisTrideg false nBound s k w).length
+  let rkOut := if k == 0 then 0 else f2Rank (diffMatrixMotF2 false nBound s k w)
+  let rkIn  := if s == 0 then 0 else f2Rank (diffMatrixMotF2 false nBound (s - 1) (k + 1) w)
+  dimCurr - rkOut - rkIn
+
+/-- Certification en noyau pur Lean 4 du cofibre C(tau) =~ E_2^{ANSS}, de la premiere
+    classe de tau-torsion stable (tau * h_1^4 = 0), et de sa naissance instable exacte
+    au passage S^2 -> S^3 (h_1^4 est tau-libre sur S^2, mais tau-de-torsion des S^3) ! -/
+theorem motivic_ctau_and_tau_torsion_certified :
+    -- Stable C(tau) = E_2^{alg-ANSS} (stems 1..5)
+    motivicCtauDim 7 1 1 1 = 1 ∧
+    motivicCtauDim 7 2 2 2 = 1 ∧
+    motivicCtauDim 7 1 3 2 = 1 ∧ motivicCtauDim 7 2 3 2 = 1 ∧ motivicCtauDim 7 3 3 3 = 1 ∧
+    motivicCtauDim 7 4 4 4 = 1 ∧
+    motivicCtauDim 7 3 5 3 = 1 ∧ motivicCtauDim 7 5 5 5 = 1 ∧
+    -- First stable tau-torsion class: h_1^4 is nonzero at w=4, killed by tau at w=3!
+    motivicExtDim 7 4 4 4 = 1 ∧ motivicExtDim 7 4 4 3 = 0 ∧
+    -- Unstable birth of tau-torsion at S^2 -> S^3:
+    -- on S^2, h_1^4 is tau-FREE (w=4 and w=3 both have dim 1, corresponding to pi_6(S^2)_(2)=Z/4);
+    -- on S^3, h_1^4 becomes tau-TORSION (dim 1 at w=4 drops to 0 at w=3)!
+    motivicExtDim 2 4 4 4 = 1 ∧ motivicExtDim 2 4 4 3 = 1 ∧
+    motivicExtDim 3 4 4 4 = 1 ∧ motivicExtDim 3 4 4 3 = 0 := by
+  decide
+
 end EffectiveHomology.LambdaCert

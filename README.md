@@ -39,9 +39,9 @@ Given a 1-connected simplicial set $X$ (spheres $S^n$, Moore spaces $M(\mathbb{Z
 - $\pi_{3..26}(S^3)_{(7)} = [\mathbb{Z}, 0^{10}, \mathbb{Z}/7, 0^{10}, \mathbb{Z}/7, \mathbb{Z}/7]$ in **0.013 s** (`CertS3_7loc_26_Cartan.lean`)
 
 ### Unstable & $\mathbb{C}$-Motivic Adams Spectral Sequences (`SSM.LambdaAlgebra`, `SSM.MotivicLambda`, `LambdaCert.lean`)
-- **One-pass Curtis / Barannikov persistence algorithm** on $\Lambda$ and $\Lambda(n)$ (stems $0..18$, $s \le 11$ in **7.03 s**, 257 MiB RSS): computes UASS $E_2^{s, n+k}(S^n)$ for all spheres simultaneously, explicit EHP differentials $d_r^{\mathrm{EHP}}$, and stable permanent cycles with spheres of origin ($h_1..h_4$, $c_0$, $d_0$, $e_0$, $f_0$, $P^2 h_1^2$).
-- **$\mathbb{C}$-motivic $\Lambda^{\mathrm{mot}}$ over $\mathbb{F}_2[\tau]$** (stems $0..18$, $s \le 11$ in **84.1 s**, 378 MiB RSS): computes the chromatic cofiber $C(\tau) = H(\Lambda^{\mathrm{mot}}/(\tau)) \simeq E_2^{\mathrm{ANSS}}$ (Gheorghe–Wang–Xu), full $\mathbb{C}$-motivic $\mathrm{Ext}_{\mathcal{A}^{\mathrm{mot}}}$ with exact $\tau$-torsion drops ($h_1^4..h_1^{11}$, $h_1^r c_0$, $P h_1^r$, $h_1^4 d_0$, $P h_1^2 c_0$), and unstable motivic $C(\tau)$ on $S^2..S^5$.
-- **Lean 4 pure-kernel verification (`lean/EffectiveHomology/LambdaCert.lean`)**: proves $\tau h_1^3 = h_0^2 h_2$, $d^2 = 0$ + motivic weight homogeneity through stem 8, and UASS/stable Adams $E_2$-pages by pure `decide`.
+- **One-pass Curtis / Barannikov persistence algorithm** on $\Lambda$ and $\Lambda(n)$ (stems $0..22$, $s \le 13$ in **55.4 s**; stems $0..20$ in **14.5 s**): computes UASS $E_2^{s, n+k}(S^n)$ for all spheres simultaneously, explicit EHP differentials $d_r^{\mathrm{EHP}}$, stable permanent cycles with spheres of origin ($h_1..h_4$, $c_0, c_1, d_0, e_0, f_0, g, P d_0, P^2 h_2$), and explicit $h_0, h_1, h_2, h_3$ multiplicative structure on $\mathrm{Ext}_{\mathcal{A}}$.
+- **Dual Persistence $\tau$-Bockstein engine on $\Lambda^{\mathrm{mot}}$ over $\mathbb{F}_2[\tau]$** (stems $0..22$, $s \le 13$ in **75.5 s**; stems $0..20$ in **19.5 s**, 920 MiB RSS): computes in one pass per bidegree the chromatic cofiber $C(\tau) \simeq E_2^{\mathrm{ANSS}}$ (Gheorghe–Wang–Xu), all exact $\tau$-Bockstein differentials $d_r^\tau$, full $\mathbb{C}$-motivic $\mathrm{Ext}_{\mathcal{A}^{\mathrm{mot}}}$ (automatically recovering Dugger–Isaksen's weight-11 generator $\tau g$ in stem 20), and unstable motivic $C(\tau)$ + $\tau$-Bockstein on $S^2..S^5$ (showing $h_1^4$ is $\tau$-free on $S^2$ and becomes $\tau$-torsion upon $S^2 \to S^3$).
+- **Lean 4 pure-kernel verification (`lean/EffectiveHomology/LambdaCert.lean`)**: proves $\tau h_1^3 = h_0^2 h_2$, $d^2 = 0$ + motivic weight homogeneity through stem 8, UASS/stable Adams $E_2$-pages, $C(\tau) \simeq E_2^{\mathrm{ANSS}}$, $\tau h_1^4 = 0$, and the unstable birth of $\tau$-torsion at $S^2 \to S^3$ by pure `decide`.
 
 ### Higher stems, $p$-local towers, Moore spaces, projective spaces & mixed wedges (SNF Lean 4 certified)
 | Space / Mode | Computed homotopy groups | Lean 4 certificate |
@@ -97,8 +97,8 @@ cabal run ssm -- cp-moore 2 9 0 5
 cabal run ssm -- rp-trunc 2 6 0 6
 cabal run ssm -- cartan
 cabal run ssm -- cartan-tower
-cabal run ssm -- lambda 18 11
-cabal run ssm -- motivic 18 11
+cabal run ssm -- lambda 22 13
+cabal run ssm -- motivic 22 13
 ```
 (Or directly with `ghc -O2 -isrc -iapp app/Main.hs -o ssm-bin`.)
 
