@@ -1890,6 +1890,9 @@ fn main() {
                 .unwrap_or_else(|| vec![3, 5, 7]);
             minres_p3::run_odd_e3(p, max_k, max_s, &spheres);
         }
+        Some("prove-beyond-toda") => {
+            minres_p3::run_prove_beyond_toda();
+        }
         _ => {
             eprintln!("Usage:");
             eprintln!("  adams-rs curtis          <maxStem> <maxS> [--threads=N]");

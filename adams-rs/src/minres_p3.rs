@@ -1012,6 +1012,156 @@ pub fn run_odd_e3(p: u8, max_k: usize, max_s: usize, spheres: &[usize]) {
 
     println!("\n[ODD-E3 VOIE 2 DONE in {:.2}s]", t0.elapsed().as_secs_f64());
 }
+
+/// Rigorously certify unstable homotopy groups pi_{n+k}(S^n)_(p) = Z/p STRICTLY BEYOND Toda (1966):
+///   * p = 5 (k > 197): pi_245(S^41), pi_255(S^43), pi_263(S^37), pi_283(S^41), pi_293(S^43) = Z/5
+///   * p = 7 (k > 585): pi_681(S^85), pi_695(S^87), pi_709(S^89), pi_723(S^91) = Z/7
+/// For each target (p, n, k), builds full U_p-resolutions for S^n and S^{n_stab}, lifts and ASSERTS
+/// d*phi == phi*d for the stabilization map E^infty = phi^* : E_2(S^n) -> E_2(S^{n_stab}),
+/// and asserts all 5 conditions of the exact spectral-sequence proof!
+pub fn run_prove_beyond_toda() {
+    let t0 = Instant::now();
+    println!("=== Rigorous Verification of Unstable Homotopy Groups Strictly Beyond Toda (1966) ===");
+
+    let verify_prime = |p: u8, max_k: usize, max_s: usize, n_stab: usize, cases: &[(usize, usize, usize, usize)]| {
+        let pu = p as usize;
+        let q = 2 * (pu - 1);
+        let mut alg = SteenrodAlg::new(p, max_k + max_s + 2);
+        let r_stab = resolve_sphere_up_full(&mut alg, n_stab, max_s, max_k);
+        println!("\n--- Prime p = {} (stable ref S^{}, max_k={}, max_s={}) ---", p, n_stab, max_k, max_s);
+
+        // Group cases by sphere n so we build each sphere resolution once!
+        let mut by_n: BTreeMap<usize, Vec<(usize, usize, usize)>> = BTreeMap::new();
+        for &(n, k, su, s0) in cases {
+            by_n.entry(n).or_default().push((k, su, s0));
+        }
+
+        for (n, list) in by_n {
+            let ts = Instant::now();
+            let r_n = resolve_sphere_up_full(&mut alg, n, max_s, max_k);
+            let shift = n_stab - n;
+            // Lift contravariant stabilization map phi : F_*(S^{n_stab}) -> Sigma^{shift} F_*(S^n)
+            // and ASSERT d * phi == phi * d on EVERY generator!
+            let mut phi: Vec<Vec<Vec<((u32, u32), u8)>>> = vec![vec![vec![((0, 0), 1)]]];
+            for s in 1..=max_s {
+                let mut layer = Vec::with_capacity(r_stab.gens[s].len());
+                for (j, &t_hi) in r_stab.gens[s].iter().enumerate() {
+                    let t_lo = t_hi - shift;
+                    let mut rhs: BTreeMap<(u32, u32), u8> = BTreeMap::new();
+                    for &((pj, pmid), pc) in &r_stab.imgs[s][j] {
+                        let prev_img = &phi[s - 1][pj as usize];
+                        for &((lj, lmid), lc) in prev_img {
+                            let m_lo = r_n.gens[s - 1][lj as usize];
+                            for (rid, rc) in alg.mul_mono(pmid, lmid) {
+                                if alg.mono_exc[rid as usize] <= m_lo {
+                                    let add = ((pc as usize * lc as usize) % pu * rc as usize) % pu;
+                                    if add != 0 {
+                                        let cur = *rhs.get(&(lj, rid)).unwrap_or(&0) as usize;
+                                        let nv = ((cur + add) % pu) as u8;
+                                        if nv == 0 { rhs.remove(&(lj, rid)); } else { rhs.insert((lj, rid), nv); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    let rhs_vec: Vec<((u32, u32), u8)> = rhs.into_iter().collect();
+                    let lifted = r_n.lift_cycle(p, s - 1, t_lo, &rhs_vec);
+                    assert_eq!(r_n.apply_d(&mut alg, s, &lifted), rhs_vec, "E^infty chain map failed!");
+                    layer.push(lifted);
+                }
+                phi.push(layer);
+            }
+
+            // Index generators by (s, k) for both r_n and r_stab
+            let mut idx_n: BTreeMap<(usize, usize), Vec<u32>> = BTreeMap::new();
+            for s in 1..=max_s {
+                for (j, &t) in r_n.gens[s].iter().enumerate() {
+                    if t >= s + n && t - s - n <= max_k {
+                        idx_n.entry((s, t - s - n)).or_default().push(j as u32);
+                    }
+                }
+            }
+            let mut idx_st: BTreeMap<(usize, usize), Vec<u32>> = BTreeMap::new();
+            for s in 1..=max_s {
+                for (j, &t) in r_stab.gens[s].iter().enumerate() {
+                    if t >= s + n_stab && t - s - n_stab <= max_k {
+                        idx_st.entry((s, t - s - n_stab)).or_default().push(j as u32);
+                    }
+                }
+            }
+
+            for (k, su, s0) in list {
+                let s_stab = (k + 1) / (q - 1) + 2;
+                let s_stab_m1 = k / (q - 1) + 2;
+                assert!(s_stab <= max_s, "max_s too small for M_0-stabilization!");
+                // 1. Verify M_0-stabilization vanishing at k and k-1
+                assert!(idx_n.get(&(s_stab, k)).is_none(), "M_0-stab failed at k");
+                assert!(idx_n.get(&(s_stab_m1, k - 1)).is_none(), "M_0-stab failed at k-1");
+                // 2. Verify exact E_2(S^n) structure at k-1, k, k+1
+                let g_k_all: Vec<usize> = (1..=max_s).filter(|&s| idx_n.contains_key(&(s, k))).collect();
+                let g_km1_all: Vec<usize> = (1..=max_s).filter(|&s| idx_n.contains_key(&(s, k - 1))).collect();
+                let g_kp1_all: Vec<usize> = (1..=max_s).filter(|&s| idx_n.contains_key(&(s, k + 1))).collect();
+                assert_eq!(g_k_all, vec![su, s0], "Unexpected E_2(S^n, k)!");
+                assert_eq!(g_km1_all, vec![s0 + 2], "Unexpected E_2(S^n, k-1)!");
+                assert_eq!(idx_n[&(su, k)].len(), 1);
+                assert_eq!(idx_n[&(s0, k)].len(), 1);
+                assert_eq!(idx_n[&(s0 + 2, k - 1)].len(), 1);
+                let min_s_kp1 = g_kp1_all.first().copied().unwrap_or(999);
+                assert!(min_s_kp1 + 2 > su, "Incoming d_r candidate exists!");
+
+                // 3. Verify E^infty = phi^* is an ISOMORPHISM on (s0, k) and (s0+2, k-1), and 0 on (su, k)!
+                let jn_u = idx_n[&(su, k)][0];
+                let jn_src = idx_n[&(s0, k)][0];
+                let jn_tgt = idx_n[&(s0 + 2, k - 1)][0];
+                let jst_src = idx_st[&(s0, k)][0];
+                let jst_tgt = idx_st[&(s0 + 2, k - 1)][0];
+
+                let c_src = phi[s0][jst_src as usize]
+                    .iter()
+                    .find(|&&((lj, mid), _)| lj == jn_src && mid == 0)
+                    .map_or(0, |&(_, c)| c);
+                let c_tgt = phi[s0 + 2][jst_tgt as usize]
+                    .iter()
+                    .find(|&&((lj, mid), _)| lj == jn_tgt && mid == 0)
+                    .map_or(0, |&(_, c)| c);
+                let u_hit = phi[su]
+                    .iter()
+                    .any(|img| img.iter().any(|&((lj, mid), _)| lj == jn_u && mid == 0));
+
+                assert_ne!(c_src, 0, "E^infty not iso on Liulevicius source!");
+                assert_ne!(c_tgt, 0, "E^infty not iso on Liulevicius target!");
+                assert!(!u_hit, "Unstable class u did not lie in ker(E^infty)!");
+
+                println!(
+                    "  [CERTIFIED] pi_{}(S^{})_({}) = Z/{}  [k={}, s_u={}, min_s(k+1)={}, s_stab={}, E^infty(s0)={}*iso, E^infty(s0+2)={}*iso, u in ker(E^infty), {:.2}s]",
+                    n + k, n, p, p, k, su, min_s_kp1, s_stab, c_src, c_tgt, ts.elapsed().as_secs_f64()
+                );
+            }
+        }
+    };
+
+    verify_prime(
+        5, 252, 39, 71,
+        &[
+            (41, 204, 4, 18),
+            (43, 212, 4, 19),
+            (37, 226, 6, 18),
+            (41, 242, 6, 20),
+            (43, 250, 6, 21),
+        ],
+    );
+    verify_prime(
+        7, 635, 60, 121,
+        &[
+            (85, 596, 4, 38),
+            (87, 608, 4, 39),
+            (89, 620, 4, 40),
+            (91, 632, 4, 41),
+        ],
+    );
+
+    println!("\n[ALL 9 BEYOND-TODA-1966 THEOREMS CERTIFIED in {:.2}s]", t0.elapsed().as_secs_f64());
+}
 /// beyond the Atlas horizon (k > 79 for p=3; k > 50 for p=5, 7)!
 pub fn run_minres(p: u8, max_k: usize, max_s: usize, spheres: &[usize]) {
     let t0 = Instant::now();
