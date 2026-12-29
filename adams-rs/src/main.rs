@@ -18,6 +18,7 @@ use std::time::Instant;
 mod massey_ext;
 mod minres_p3;
 mod monad_campaign;
+mod spt_bordism;
 mod odd_lambda;
 mod steenrod_ext;
 mod tau2_inspect;
@@ -1897,6 +1898,9 @@ fn main() {
         Some("campaign") => {
             let only_prime: Option<u8> = args.get(2).and_then(|s| s.parse().ok());
             monad_campaign::run_campaign(num_threads, only_prime);
+        }
+        Some("spt-bordism") => {
+            spt_bordism::run_spt_bordism();
         }
         _ => {
             eprintln!("Usage:");

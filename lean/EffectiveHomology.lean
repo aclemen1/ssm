@@ -13,6 +13,8 @@ import EffectiveHomology.LambdaCert
 import EffectiveHomology.OddLambdaCert
 import EffectiveHomology.HInftyMonad
 import EffectiveHomology.VanishingLine
+import EffectiveHomology.ProofMiningBridge
+import EffectiveHomology.SPTBordismCert
 import EffectiveHomology.Certificates.EndToEndS2
 import EffectiveHomology.Certificates.EndToEndS3
 import EffectiveHomology.Certificates.EndToEndS4
