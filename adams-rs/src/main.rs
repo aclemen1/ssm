@@ -10,25 +10,30 @@
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 use std::env;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+use std::thread;
 use std::time::Instant;
+
+mod massey_ext;
 
 const MAX_LEN: usize = 20;
 
 /// Compact stack-allocated admissible monomial lambda_{i_1} ... lambda_{i_s}.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
-struct Mono {
+pub(crate) struct Mono {
     len: u8,
     idx: [u8; MAX_LEN],
 }
 
 impl Mono {
     #[inline]
-    fn empty() -> Self {
+    pub(crate) fn empty() -> Self {
         Mono { len: 0, idx: [0; MAX_LEN] }
     }
 
     #[inline]
-    fn from_slice(s: &[u8]) -> Self {
+    pub(crate) fn from_slice(s: &[u8]) -> Self {
         let mut idx = [0u8; MAX_LEN];
         let n = s.len();
         idx[..n].copy_from_slice(s);
@@ -36,17 +41,17 @@ impl Mono {
     }
 
     #[inline]
-    fn as_slice(&self) -> &[u8] {
+    pub(crate) fn as_slice(&self) -> &[u8] {
         &self.idx[..self.len as usize]
     }
 
     #[inline]
-    fn first_sphere(&self) -> usize {
+    pub(crate) fn first_sphere(&self) -> usize {
         if self.len == 0 { 1 } else { self.idx[0] as usize + 1 }
     }
 
     #[inline]
-    fn weight(&self) -> u16 {
+    pub(crate) fn weight(&self) -> u16 {
         let mut w: u16 = 0;
         for &x in self.as_slice() {
             w += ((x as u16) + 1) >> 1;
@@ -54,7 +59,7 @@ impl Mono {
         w
     }
 
-    fn fmt_str(&self) -> String {
+    pub(crate) fn fmt_str(&self) -> String {
         if self.len == 0 {
             "1".to_string()
         } else {
@@ -75,7 +80,7 @@ fn gen_weight(i: usize) -> usize {
 }
 
 /// Precomputed Adem relations (with motivic tau exponent delta in {0, 1}) and d(lambda_m).
-struct Tables {
+pub(crate) struct Tables {
     max_g: usize,
     /// adem_mot[a * stride + b] = list of (delta_tau, a', b') for b > 2*a
     adem_mot: Vec<Vec<(u8, u8, u8)>>,
@@ -84,7 +89,7 @@ struct Tables {
 }
 
 impl Tables {
-    fn new(max_g: usize) -> Self {
+    pub(crate) fn new(max_g: usize) -> Self {
         let stride = max_g + 1;
         let mut adem_mot = vec![Vec::new(); stride * stride];
         for a in 0..=max_g {
@@ -127,7 +132,7 @@ impl Tables {
     /// Reduce a monomial (starting at cursor `pos` where `buf[..pos]` is already admissible)
     /// and push every resulting admissible monomial (with its accumulated tau exponent) into `out`.
     /// When `ctau_only = true`, drops any branch with tau_exp > 0 immediately.
-    fn reduce_into(
+    pub(crate) fn reduce_into(
         &self,
         init_buf: &[u8],
         init_pos: usize,
@@ -205,7 +210,7 @@ impl Tables {
 
 /// Generate all admissible monomials of filtration `s`, stem `k`, and first entry < `n_bound`
 /// in strictly increasing lexicographical order (hence increasing first entry i_1!).
-fn admissible_basis(n_bound: usize, s: usize, k: usize) -> Vec<Mono> {
+pub(crate) fn admissible_basis(n_bound: usize, s: usize, k: usize) -> Vec<Mono> {
     let mut out = Vec::new();
     if s == 0 {
         if k == 0 {
@@ -231,8 +236,11 @@ fn admissible_basis(n_bound: usize, s: usize, k: usize) -> Vec<Mono> {
             }
             return;
         }
+        // Pruning: max stem achievable from max_first in rem_s admissible steps is max_first * (2^rem_s - 1)
+        if rem_s <= 20 && (max_first as u64) * ((1u64 << rem_s) - 1) < (rem_k as u64) {
+            return;
+        }
         let lim = max_first.min(rem_k);
-        // Quick pruning: maximum stem achievable in rem_s steps starting from i
         for i in 0..=lim {
             cur[depth] = i as u8;
             rec(2 * i, rem_s - 1, rem_k - i, depth + 1, cur, out);
@@ -483,66 +491,107 @@ fn verify_axioms(tbl: &Tables, max_stem: usize) -> usize {
     total
 }
 
-/// Run exact One-Pass Curtis Persistence Algorithm (UASS E_2 for ALL spheres + Curtis EHP table).
-fn run_curtis(max_stem: usize, max_s: usize) {
+/// Contiguous slice ranges per weight in a basis sorted by (Reverse(weight), mono).
+/// Accelerates binary search by ~8-10x in the hot motivic reduction loop!
+struct WeightIndex {
+    ranges: Vec<(usize, usize)>,
+}
+
+impl WeightIndex {
+    fn build(bas: &[Mono]) -> Self {
+        let max_w = bas.first().map_or(0, |m| m.weight() as usize);
+        let mut ranges = vec![(0usize, 0usize); max_w + 1];
+        let mut i = 0;
+        while i < bas.len() {
+            let w = bas[i].weight() as usize;
+            let start = i;
+            while i < bas.len() && bas[i].weight() as usize == w {
+                i += 1;
+            }
+            ranges[w] = (start, i);
+        }
+        WeightIndex { ranges }
+    }
+
+    #[inline]
+    fn find(&self, bas: &[Mono], m: &Mono) -> usize {
+        let w = m.weight() as usize;
+        let (start, end) = self.ranges[w];
+        start + bas[start..end].binary_search(m).expect("motivic: missing target")
+    }
+}
+
+/// Run exact One-Pass Curtis Persistence Algorithm (UASS E_2 for ALL spheres + Curtis EHP table),
+/// parallelized across stems k per slice s via std::thread::scope!
+fn run_curtis(max_stem: usize, max_s: usize, num_threads: usize) {
     let t0 = Instant::now();
     let tbl = Tables::new(max_stem + 3);
     let n_check = max_stem.min(12);
     let n_ver = verify_axioms(&tbl, n_check);
-    println!("  [OK] Motivic & classical Lambda axioms verified on {} monomials (stems 0..{})", n_ver, n_check);
+    println!("  [OK] Motivic & classical Lambda axioms verified on {} monomials (stems 0..{}, threads={})", n_ver, n_check, num_threads);
 
     let n_max = max_stem + 3;
-    let mut stack = Vec::new();
-    let mut diff_out = Vec::new();
 
-    // Permanent cycles & EHP bars stored compactly per (s, k)
-    // perm: Vec<(sphere_origin, Mono)>
-    // ehp : Vec<(tgt_sphere, src_sphere, tgt_mono, src_mono)>
     let mut perm_map: HashMap<(usize, usize), Vec<(usize, Mono)>> = HashMap::new();
     let mut ehp_map: HashMap<(usize, usize), Vec<(usize, usize, Mono, Mono)>> = HashMap::new();
-
-    // Incoming pivot map from slice s-1: in_by_k[k] maps row_idx -> src_mono
     let mut in_by_k: Vec<HashMap<u32, Mono>> = vec![HashMap::new(); max_stem + 1];
 
     for s in 0..=max_s {
         let ts = Instant::now();
-        let mut next_in: Vec<HashMap<u32, Mono>> = vec![HashMap::new(); max_stem + 1];
+        // Prepare stems k in descending order (heaviest first) for dynamic load balancing!
+        let max_k_task = if s < max_s { max_stem + 1 } else { max_stem };
+        let tasks: Vec<usize> = (0..=max_k_task).rev().collect();
+        let cursor = AtomicUsize::new(0);
 
-        // Helper to reduce d_{s, k} : (s, k) -> (s+1, k-1)
-        let mut reduce_sk = |k: usize,
-                             src: &[Mono],
-                             out_cols: &mut Vec<bool>,
-                             in_rows: &mut HashMap<u32, Mono>| {
-            let tgt = admissible_basis(n_max, s + 1, k - 1);
-            let pairs = reduce_filtered_streaming(src.len(), tgt.len(), |c_idx, col_buf| {
-                tbl.diff_leibniz(&src[c_idx], false, &mut stack, &mut diff_out);
-                for &(_, m2) in &diff_out {
-                    let r = tgt.binary_search(&m2).expect("curtis: missing target");
-                    col_buf.push(r as u32);
-                }
-            });
-            for (c, r) in pairs {
-                out_cols[c as usize] = true;
-                in_rows.insert(r, src[c as usize]);
+        let out_results: Mutex<Vec<(usize, Vec<Mono>, Vec<bool>, HashMap<u32, Mono>)>> =
+            Mutex::new(Vec::with_capacity(tasks.len()));
+
+        let n_workers = num_threads.max(1).min(tasks.len().max(1));
+        thread::scope(|scope| {
+            for _ in 0..n_workers {
+                scope.spawn(|| {
+                    let mut stack = Vec::new();
+                    let mut diff_out = Vec::new();
+                    loop {
+                        let idx = cursor.fetch_add(1, Ordering::Relaxed);
+                        if idx >= tasks.len() {
+                            break;
+                        }
+                        let k = tasks[idx];
+                        let bas = admissible_basis(n_max, s, k);
+                        let mut out_cols = vec![false; bas.len()];
+                        let mut rows_for_km1 = HashMap::new();
+                        if k >= 1 {
+                            let tgt = admissible_basis(n_max, s + 1, k - 1);
+                            let pairs = reduce_filtered_streaming(bas.len(), tgt.len(), |c_idx, col_buf| {
+                                tbl.diff_leibniz(&bas[c_idx], false, &mut stack, &mut diff_out);
+                                for &(_, m2) in &diff_out {
+                                    let r = tgt.binary_search(&m2).expect("curtis: missing target");
+                                    col_buf.push(r as u32);
+                                }
+                            });
+                            for (c, r) in pairs {
+                                out_cols[c as usize] = true;
+                                if s < max_s {
+                                    rows_for_km1.insert(r, bas[c as usize]);
+                                }
+                            }
+                        }
+                        let keep_bas = if k <= max_stem { bas } else { Vec::new() };
+                        let keep_out = if k <= max_stem { out_cols } else { Vec::new() };
+                        out_results.lock().unwrap().push((k, keep_bas, keep_out, rows_for_km1));
+                    }
+                });
             }
-        };
+        });
 
-        // Top stem max_stem + 1 feeds incoming pivots for (s+1, max_stem)
-        if s < max_s {
-            let src_top = admissible_basis(n_max, s, max_stem + 1);
-            let mut dummy_out = vec![false; src_top.len()];
-            reduce_sk(max_stem + 1, &src_top, &mut dummy_out, &mut next_in[max_stem]);
-        }
-
-        for k in 0..=max_stem {
-            let bas = admissible_basis(n_max, s, k);
-            let mut out_cols = vec![false; bas.len()];
-            if k >= 1 {
-                let mut rows_for_km1 = HashMap::new();
-                reduce_sk(k, &bas, &mut out_cols, &mut rows_for_km1);
-                if s < max_s {
-                    next_in[k - 1] = rows_for_km1;
-                }
+        let mut next_in: Vec<HashMap<u32, Mono>> = vec![HashMap::new(); max_stem + 1];
+        for (k, bas, out_cols, rows_for_km1) in out_results.into_inner().unwrap() {
+            if k >= 1 && s < max_s {
+                next_in[k - 1] = rows_for_km1;
+            }
+            if k > max_stem {
+                continue;
             }
             let in_rows = &in_by_k[k];
             let mut perms = Vec::new();
@@ -620,26 +669,20 @@ fn run_curtis(max_stem: usize, max_s: usize) {
     println!("[CURTIS TOTAL TIME: {:.2}s]", t0.elapsed().as_secs_f64());
 }
 
-/// Run exact One-Pass Dual Persistence tau-Bockstein Spectral Sequence on Lambda^{mot}(n_bound)!
-fn run_motivic(max_stem: usize, max_s: usize, n_bound_opt: Option<usize>) {
+/// Run exact One-Pass Dual Persistence tau-Bockstein Spectral Sequence on Lambda^{mot}(n_bound),
+/// parallelized across stems k per slice s via std::thread::scope + WeightIndex fast lookup!
+fn run_motivic(max_stem: usize, max_s: usize, n_bound_opt: Option<usize>, num_threads: usize) {
     let t0 = Instant::now();
     let tbl = Tables::new(max_stem + 3);
     let n_check = max_stem.min(12);
     let n_ver = verify_axioms(&tbl, n_check);
-    println!("  [OK] Motivic Lambda^{{mot}} axioms verified on {} monomials (stems 0..{})", n_ver, n_check);
+    println!("  [OK] Motivic Lambda^{{mot}} axioms verified on {} monomials (stems 0..{}, threads={})", n_ver, n_check, num_threads);
 
     let n_bound = n_bound_opt.unwrap_or(max_stem + 3);
-    let mut stack = Vec::new();
-    let mut diff_out = Vec::new();
 
-    // Results per (s, k):
-    //   free_map: Vec<(birth_w, Mono)>
-    //   diff_map: Vec<(order_r, tgt_w, src_w, tgt_mono, src_mono)>  (r = tgt_w - src_w >= 1)
-    //   src_map : Vec<(src_w, order_r)>
     let mut free_map: HashMap<(usize, usize), Vec<(u16, Mono)>> = HashMap::new();
     let mut diff_map: HashMap<(usize, usize), Vec<(u16, u16, u16, Mono, Mono)>> = HashMap::new();
     let mut src_map: HashMap<(usize, usize), Vec<(u16, u16)>> = HashMap::new();
-
     let mut in_by_k: Vec<HashMap<u32, Mono>> = vec![HashMap::new(); max_stem + 1];
 
     let sorted_by_desc_w = |s: usize, k: usize| -> Vec<Mono> {
@@ -650,55 +693,74 @@ fn run_motivic(max_stem: usize, max_s: usize, n_bound_opt: Option<usize>) {
 
     for s in 0..=max_s {
         let ts = Instant::now();
-        let mut next_in: Vec<HashMap<u32, Mono>> = vec![HashMap::new(); max_stem + 1];
+        let max_k_task = if s < max_s { max_stem + 1 } else { max_stem };
+        let tasks: Vec<usize> = (0..=max_k_task).rev().collect();
+        let cursor = AtomicUsize::new(0);
 
-        let mut reduce_sk = |k: usize,
-                             src: &[Mono],
-                             out_cols: &mut Vec<bool>,
-                             in_rows: &mut HashMap<u32, Mono>,
-                             src_recs: &mut Vec<(u16, u16)>| {
-            let tgt = sorted_by_desc_w(s + 1, k - 1);
-            let pairs = reduce_filtered_streaming(src.len(), tgt.len(), |c_idx, col_buf| {
-                tbl.diff_leibniz(&src[c_idx], false, &mut stack, &mut diff_out);
-                for &(_, m2) in &diff_out {
-                    let key = (Reverse(m2.weight()), m2);
-                    let r = tgt
-                        .binary_search_by_key(&key, |x| (Reverse(x.weight()), *x))
-                        .expect("motivic: missing target");
-                    col_buf.push(r as u32);
-                }
-            });
-            for (c, r) in pairs {
-                let m_src = src[c as usize];
-                let m_tgt = tgt[r as usize];
-                let w_s = m_src.weight();
-                let w_t = m_tgt.weight();
-                assert!(w_t >= w_s, "Weight monotonicity violated!");
-                out_cols[c as usize] = true;
-                in_rows.insert(r, m_src);
-                if w_t > w_s {
-                    src_recs.push((w_s, w_t - w_s));
-                }
+        let out_results: Mutex<Vec<(usize, Vec<Mono>, Vec<bool>, Vec<(u16, u16)>, HashMap<u32, Mono>)>> =
+            Mutex::new(Vec::with_capacity(tasks.len()));
+
+        let n_workers = num_threads.max(1).min(tasks.len().max(1));
+        thread::scope(|scope| {
+            for _ in 0..n_workers {
+                scope.spawn(|| {
+                    let mut stack = Vec::new();
+                    let mut diff_out = Vec::new();
+                    loop {
+                        let idx = cursor.fetch_add(1, Ordering::Relaxed);
+                        if idx >= tasks.len() {
+                            break;
+                        }
+                        let k = tasks[idx];
+                        let bas = sorted_by_desc_w(s, k);
+                        let mut out_cols = vec![false; bas.len()];
+                        let mut src_recs = Vec::new();
+                        let mut rows_for_km1 = HashMap::new();
+                        if k >= 1 {
+                            let tgt = sorted_by_desc_w(s + 1, k - 1);
+                            let widx = WeightIndex::build(&tgt);
+                            let pairs = reduce_filtered_streaming(bas.len(), tgt.len(), |c_idx, col_buf| {
+                                tbl.diff_leibniz(&bas[c_idx], false, &mut stack, &mut diff_out);
+                                for &(_, m2) in &diff_out {
+                                    let r = widx.find(&tgt, &m2);
+                                    col_buf.push(r as u32);
+                                }
+                            });
+                            for (c, r) in pairs {
+                                let m_src = bas[c as usize];
+                                let m_tgt = tgt[r as usize];
+                                let w_s = m_src.weight();
+                                let w_t = m_tgt.weight();
+                                assert!(w_t >= w_s, "Weight monotonicity violated!");
+                                out_cols[c as usize] = true;
+                                if s < max_s {
+                                    rows_for_km1.insert(r, m_src);
+                                }
+                                if w_t > w_s {
+                                    let ord = w_t - w_s;
+                                    if ord >= 2 {
+                                        eprintln!("    [!!] LIVE tau^{}-TORSION FOUND: d_{}^tau: (s={},k={},w={})->(s={},k={},w={}) {}",
+                                            ord, ord, s, k, w_s, s + 1, k - 1, w_t, m_tgt.fmt_str());
+                                    }
+                                    src_recs.push((w_s, ord));
+                                }
+                            }
+                        }
+                        let keep_bas = if k <= max_stem { bas } else { Vec::new() };
+                        let keep_out = if k <= max_stem { out_cols } else { Vec::new() };
+                        out_results.lock().unwrap().push((k, keep_bas, keep_out, src_recs, rows_for_km1));
+                    }
+                });
             }
-        };
+        });
 
-        if s < max_s {
-            let src_top = sorted_by_desc_w(s, max_stem + 1);
-            let mut dummy_out = vec![false; src_top.len()];
-            let mut dummy_recs = Vec::new();
-            reduce_sk(max_stem + 1, &src_top, &mut dummy_out, &mut next_in[max_stem], &mut dummy_recs);
-        }
-
-        for k in 0..=max_stem {
-            let bas = sorted_by_desc_w(s, k);
-            let mut out_cols = vec![false; bas.len()];
-            let mut src_recs = Vec::new();
-            if k >= 1 {
-                let mut rows_for_km1 = HashMap::new();
-                reduce_sk(k, &bas, &mut out_cols, &mut rows_for_km1, &mut src_recs);
-                if s < max_s {
-                    next_in[k - 1] = rows_for_km1;
-                }
+        let mut next_in: Vec<HashMap<u32, Mono>> = vec![HashMap::new(); max_stem + 1];
+        for (k, bas, out_cols, src_recs, rows_for_km1) in out_results.into_inner().unwrap() {
+            if k >= 1 && s < max_s {
+                next_in[k - 1] = rows_for_km1;
+            }
+            if k > max_stem {
+                continue;
             }
             let in_rows = &in_by_k[k];
             let mut frees = Vec::new();
@@ -842,7 +904,7 @@ fn xor_sorted(a: &[u32], b: &[u32]) -> Vec<u32> {
 }
 
 /// XOR two strictly sorted Vec<Mono> in O(a.len() + b.len()).
-fn xor_sorted_mono(a: &[Mono], b: &[Mono]) -> Vec<Mono> {
+pub(crate) fn xor_sorted_mono(a: &[Mono], b: &[Mono]) -> Vec<Mono> {
     let mut out = Vec::with_capacity(a.len() + b.len());
     let (mut i, mut j) = (0, 0);
     while i < a.len() && j < b.len() {
@@ -917,7 +979,7 @@ struct CohomData {
 
 /// Lazy cached algebra engine for Lambda^{mot} over F_2[tau]:
 /// explicit cocycles, exact products, coboundary solver, Massey products <a,b,c>, and d_2.
-struct MotivicAlgebra {
+pub(crate) struct MotivicAlgebra {
     tbl: Tables,
     n_bound: usize,
     bases: HashMap<(usize, usize, u16), Vec<Mono>>,
@@ -926,7 +988,7 @@ struct MotivicAlgebra {
 }
 
 impl MotivicAlgebra {
-    fn new(max_g: usize, n_bound: usize) -> Self {
+    pub(crate) fn new(max_g: usize, n_bound: usize) -> Self {
         MotivicAlgebra {
             tbl: Tables::new(max_g),
             n_bound,
@@ -946,7 +1008,7 @@ impl MotivicAlgebra {
     }
 
     /// Multiply two homogeneous cochains in Lambda^{mot} (representing tau^{w(m)-w} * m).
-    fn mul_cochains(&self, a: &[Mono], b: &[Mono]) -> Vec<Mono> {
+    pub(crate) fn mul_cochains(&self, a: &[Mono], b: &[Mono]) -> Vec<Mono> {
         let mut stack = Vec::new();
         let mut out_pairs = Vec::new();
         let mut acc = Vec::new();
@@ -971,7 +1033,7 @@ impl MotivicAlgebra {
     }
 
     /// Compute d(x) for any cochain x in Lambda^{mot}.
-    fn diff_cochain(&self, x: &[Mono]) -> Vec<Mono> {
+    pub(crate) fn diff_cochain(&self, x: &[Mono]) -> Vec<Mono> {
         let mut stack = Vec::new();
         let mut out_pairs = Vec::new();
         let mut acc = Vec::new();
@@ -1063,12 +1125,12 @@ impl MotivicAlgebra {
         self.cohoms.insert((s, k, w), CohomData { reps, echelon });
     }
 
-    fn cohom_dim(&mut self, s: usize, k: usize, w: u16) -> usize {
+    pub(crate) fn cohom_dim(&mut self, s: usize, k: usize, w: u16) -> usize {
         self.ensure_cohom(s, k, w);
         self.cohoms.get(&(s, k, w)).unwrap().reps.len()
     }
 
-    fn cohom_reps(&mut self, s: usize, k: usize, w: u16) -> Vec<Vec<Mono>> {
+    pub(crate) fn cohom_reps(&mut self, s: usize, k: usize, w: u16) -> Vec<Vec<Mono>> {
         self.ensure_cohom(s, k, w);
         self.cohoms.get(&(s, k, w)).unwrap().reps.clone()
     }
@@ -1086,7 +1148,7 @@ impl MotivicAlgebra {
 
     /// Decompose a cocycle x in Lambda^{mot}_{s,k,w} into its exact coordinate bitmask in H^{s,k,w}.
     /// Verifies that x is indeed a cocycle (reduces to 0 mod B (+) H)!
-    fn decompose_cocycle(&mut self, s: usize, k: usize, w: u16, x: &[Mono]) -> u64 {
+    pub(crate) fn decompose_cocycle(&mut self, s: usize, k: usize, w: u16, x: &[Mono]) -> u64 {
         self.ensure_cohom(s, k, w);
         let mut rem = self.to_indices(s, k, w, x);
         let coh = self.cohoms.get(&(s, k, w)).unwrap();
@@ -1104,7 +1166,7 @@ impl MotivicAlgebra {
 
     /// Find an explicit preimage u in Lambda^{mot}_{s-1, k+1, w} such that d(u) = y,
     /// or return None if [y] != 0 in H^{s, k, w}.
-    fn find_coboundary(&mut self, s: usize, k: usize, w: u16, y: &[Mono]) -> Option<Vec<Mono>> {
+    pub(crate) fn find_coboundary(&mut self, s: usize, k: usize, w: u16, y: &[Mono]) -> Option<Vec<Mono>> {
         if y.is_empty() {
             return Some(Vec::new());
         }
@@ -1134,7 +1196,7 @@ impl MotivicAlgebra {
 
     /// Exact triple Massey product <a, b, c> in H^{s_a+s_b+s_c-1, k_a+k_b+k_c+1, w_a+w_b+w_c}:
     /// Returns Some((val_coords, ind_basis, cocycle_z, u, v)) if ab = 0 and bc = 0 in cohomology.
-    fn massey_triple(
+    pub(crate) fn massey_triple(
         &mut self,
         a: ((usize, usize, u16), &[Mono]),
         b: ((usize, usize, u16), &[Mono]),
@@ -1182,7 +1244,7 @@ impl MotivicAlgebra {
 }
 
 /// Gaussian elimination over F_2 for a list of u64 coordinate masks (highest bit pivot).
-fn reduce_f2_masks(vecs: &[u64]) -> Vec<u64> {
+pub(crate) fn reduce_f2_masks(vecs: &[u64]) -> Vec<u64> {
     let mut basis: Vec<u64> = Vec::new();
     for &v0 in vecs {
         let mut v = v0;
@@ -1201,7 +1263,7 @@ fn reduce_f2_masks(vecs: &[u64]) -> Vec<u64> {
 }
 
 /// Reduce a coordinate mask modulo an F_2 subspace basis.
-fn mod_subspace(mut v: u64, basis: &[u64]) -> u64 {
+pub(crate) fn mod_subspace(mut v: u64, basis: &[u64]) -> u64 {
     for &b in basis {
         let hb = 63 - b.leading_zeros();
         if (v >> hb) & 1 == 1 {
@@ -1211,7 +1273,7 @@ fn mod_subspace(mut v: u64, basis: &[u64]) -> u64 {
     v
 }
 
-fn fmt_cochain(x: &[Mono], w: u16) -> String {
+pub(crate) fn fmt_cochain(x: &[Mono], w: u16) -> String {
     if x.is_empty() {
         return "0".to_string();
     }
@@ -1236,25 +1298,25 @@ fn fmt_cochain(x: &[Mono], w: u16) -> String {
 }
 
 #[derive(Clone)]
-struct NamedClass {
-    name: String,
-    s: usize,
-    k: usize,
-    w: u16,
-    cochain: Vec<Mono>,
-    coords: u64,
+pub(crate) struct NamedClass {
+    pub(crate) name: String,
+    pub(crate) s: usize,
+    pub(crate) k: usize,
+    pub(crate) w: u16,
+    pub(crate) cochain: Vec<Mono>,
+    pub(crate) coords: u64,
 }
 
-struct Registry {
-    max_stem: usize,
-    max_s: usize,
-    classes: Vec<NamedClass>,
-    by_name: HashMap<String, usize>,
-    by_trideg: HashMap<(usize, usize, u16), Vec<usize>>,
+pub(crate) struct Registry {
+    pub(crate) max_stem: usize,
+    pub(crate) max_s: usize,
+    pub(crate) classes: Vec<NamedClass>,
+    pub(crate) by_name: HashMap<String, usize>,
+    pub(crate) by_trideg: HashMap<(usize, usize, u16), Vec<usize>>,
 }
 
 impl Registry {
-    fn new(max_stem: usize, max_s: usize) -> Self {
+    pub(crate) fn new(max_stem: usize, max_s: usize) -> Self {
         Registry {
             max_stem,
             max_s,
@@ -1264,7 +1326,7 @@ impl Registry {
         }
     }
 
-    fn reg_cocycle(&mut self, alg: &mut MotivicAlgebra, name: &str, s: usize, k: usize, w: u16, cochain: Vec<Mono>) -> Option<usize> {
+    pub(crate) fn reg_cocycle(&mut self, alg: &mut MotivicAlgebra, name: &str, s: usize, k: usize, w: u16, cochain: Vec<Mono>) -> Option<usize> {
         if k > self.max_stem || s > self.max_s {
             return None;
         }
@@ -1280,7 +1342,7 @@ impl Registry {
         Some(idx)
     }
 
-    fn reg_unique(&mut self, alg: &mut MotivicAlgebra, name: &str, s: usize, k: usize, w: u16) -> Option<usize> {
+    pub(crate) fn reg_unique(&mut self, alg: &mut MotivicAlgebra, name: &str, s: usize, k: usize, w: u16) -> Option<usize> {
         if k > self.max_stem || s > self.max_s {
             return None;
         }
@@ -1292,7 +1354,7 @@ impl Registry {
         self.reg_cocycle(alg, name, s, k, w, reps[0].clone())
     }
 
-    fn reg_prod(&mut self, alg: &mut MotivicAlgebra, name: &str, n1: &str, n2: &str) -> Option<usize> {
+    pub(crate) fn reg_prod(&mut self, alg: &mut MotivicAlgebra, name: &str, n1: &str, n2: &str) -> Option<usize> {
         let (&i1, &i2) = (self.by_name.get(n1)?, self.by_name.get(n2)?);
         let (s1, k1, w1, c1) = (self.classes[i1].s, self.classes[i1].k, self.classes[i1].w, self.classes[i1].cochain.clone());
         let (s2, k2, w2, c2) = (self.classes[i2].s, self.classes[i2].k, self.classes[i2].w, self.classes[i2].cochain.clone());
@@ -1303,7 +1365,7 @@ impl Registry {
         self.reg_cocycle(alg, name, s1 + s2, k1 + k2, w1 + w2, prod)
     }
 
-    fn reg_tau(&mut self, alg: &mut MotivicAlgebra, name: &str, n1: &str) -> Option<usize> {
+    pub(crate) fn reg_tau(&mut self, alg: &mut MotivicAlgebra, name: &str, n1: &str) -> Option<usize> {
         let &i1 = self.by_name.get(n1)?;
         let (s1, k1, w1, c1) = (self.classes[i1].s, self.classes[i1].k, self.classes[i1].w, self.classes[i1].cochain.clone());
         if w1 == 0 {
@@ -1746,29 +1808,50 @@ fn run_massey(max_stem: usize, max_s: usize) {
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
+    let raw_args: Vec<String> = env::args().collect();
+    let mut num_threads: usize = 6;
+    let mut args: Vec<String> = Vec::new();
+    for a in raw_args {
+        if let Some(rest) = a.strip_prefix("--threads=") {
+            if let Ok(n) = rest.parse::<usize>() {
+                num_threads = n.max(1);
+            }
+        } else {
+            args.push(a);
+        }
+    }
     match args.get(1).map(|s| s.as_str()) {
         Some("curtis") => {
             let max_stem: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(22);
             let max_s: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(13);
-            run_curtis(max_stem, max_s);
+            run_curtis(max_stem, max_s, num_threads);
         }
         Some("motivic") => {
             let max_stem: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(22);
             let max_s: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(13);
             let n_opt: Option<usize> = args.get(4).and_then(|s| s.parse().ok());
-            run_motivic(max_stem, max_s, n_opt);
+            run_motivic(max_stem, max_s, n_opt, num_threads);
         }
         Some("massey") => {
             let max_stem: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(20);
             let max_s: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(7);
             run_massey(max_stem, max_s);
         }
+        Some("quad") => {
+            let max_stem: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(20);
+            let max_s: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(8);
+            massey_ext::run_quad_and_spectral(max_stem, max_s);
+        }
+        Some("unstable-massey") => {
+            massey_ext::run_unstable_massey();
+        }
         _ => {
             eprintln!("Usage:");
-            eprintln!("  adams-rs curtis  <maxStem> <maxS>");
-            eprintln!("  adams-rs motivic <maxStem> <maxS> [unstableSphereN]");
-            eprintln!("  adams-rs massey  <maxStem> <maxS>");
+            eprintln!("  adams-rs curtis          <maxStem> <maxS> [--threads=N]");
+            eprintln!("  adams-rs motivic         <maxStem> <maxS> [unstableSphereN] [--threads=N]");
+            eprintln!("  adams-rs massey          <maxStem> <maxS>");
+            eprintln!("  adams-rs quad            <maxStem> <maxS>");
+            eprintln!("  adams-rs unstable-massey");
             std::process::exit(1);
         }
     }

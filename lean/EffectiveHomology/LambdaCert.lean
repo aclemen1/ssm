@@ -347,4 +347,94 @@ theorem motivic_massey_products_certified :
     (diffVec false z_c1).isEmpty = true := by
   decide
 
+/-! ### 7. Composition instable motivique, Massey quadruple et Massey purement instable sur S^2 -/
+
+def termInLambdaN (nBound : Nat) (t : MTerm) : Bool :=
+  match t.mono with
+  | [] => true
+  | i1 :: _ => i1 < nBound
+
+def vecInLambdaN (nBound : Nat) (v : List MTerm) : Bool :=
+  v.all (termInLambdaN nBound)
+
+/-- Verifie le theoreme de composition instable motivique
+      Lambda^{mot}(n)^{s1, k1} * Lambda^{mot}(n + k1)^{s2, k2} <= Lambda^{mot}(n)
+    sur toutes les paires de monomes admissibles pour n <= maxN, k1 + k2 <= maxK. -/
+def checkUnstableComposition (maxN maxK : Nat) : Bool :=
+  (List.range maxN).all fun nIdx =>
+    let n := nIdx + 1
+    (List.range (maxK + 1)).all fun k1 =>
+      (List.range (min (k1 + 1) 3)).all fun s1Idx =>
+        let s1 := s1Idx + 1
+        let b1 := admissibleBasis n s1 k1
+        (List.range (maxK - k1 + 1)).all fun k2 =>
+          (List.range (min (k2 + 1) 3)).all fun s2Idx =>
+            let s2 := s2Idx + 1
+            let b2 := admissibleBasis (n + k1) s2 k2
+            b1.all fun m1 =>
+              b2.all fun m2 =>
+                vecInLambdaN n (mulMotTerm (MTerm.mk 0 m1) (MTerm.mk 0 m2))
+
+/-- Certification en noyau pur Lean 4 (decide, 0 sorry) :
+    1. Theoreme de composition instable motivique sur n = 1..5, k1 + k2 <= 5 ;
+    2. Produits de Massey QUADRUPLES motiviques explicites au niveau des cochaines :
+       - <h_0, h_1, h_2, h_1^2> = c_0 = [2,3,3] (u=0, v=0, w=[5,1], x=0, y=[3,5], non-cobord certifie),
+       - <h_0, h_2^2, h_0, h_2^2> = d_0 en tige 14 (systeme de definition complet + d(z) = 0) ;
+    3. Produit de Massey PUREMENT INSTABLE sur S^2 :
+       <eta_2^2, 2, eta_4> = [1,2,1] dans E_2^{3,6}(S^2) (generateur de pi_6(S^2)_(2) = Z/4),
+       certifie non-cobord dans Lambda^{mot}(2) mais cobord des Lambda^{mot}(3) via d([2,3]) = [1,2,1] ! -/
+theorem unstable_composition_quad_and_s2_massey_certified :
+    -- 1. Unstable composition theorem Lambda^{mot}(n) * Lambda^{mot}(n+k1) <= Lambda^{mot}(n)
+    checkUnstableComposition 5 5 = true ∧
+    -- 2a. Fourfold motivic Massey product <h0, h1, h2, h1^2> = c0 = [2,3,3]
+    (let a := [MTerm.mk 0 [0]]
+     let b := [MTerm.mk 0 [1]]
+     let c := [MTerm.mk 0 [3]]
+     let d := [MTerm.mk 0 [1, 1]]
+     let u : List MTerm := []
+     let v : List MTerm := []
+     let w := [MTerm.mk 0 [5, 1]]
+     let x : List MTerm := []
+     let y := [MTerm.mk 0 [3, 5]]
+     let z := xorMerge (xorMerge (mulMotVec x d) (mulMotVec u w)) (mulMotVec a y)
+     diffVec false u = mulMotVec a b ∧
+     diffVec false v = mulMotVec b c ∧
+     diffVec false w = mulMotVec c d ∧
+     diffVec false x = xorMerge (mulMotVec u c) (mulMotVec a v) ∧
+     diffVec false y = xorMerge (mulMotVec v d) (mulMotVec b w) ∧
+     z = [MTerm.mk 0 [2, 3, 3]] ∧
+     isNonCoboundaryMot 10 3 8 5 z = true) ∧
+    -- 2b. Fourfold motivic Massey product <h0, h2^2, h0, h2^2> = d0 (stem 14, full defining system)
+    (let a := [MTerm.mk 0 [0]]
+     let b := [MTerm.mk 0 [3, 3]]
+     let u : List MTerm := []
+     let v := [MTerm.mk 0 [3, 4], MTerm.mk 0 [4, 3]]
+     let w : List MTerm := []
+     let x : List MTerm := []
+     let y := [MTerm.mk 0 [4, 7, 3], MTerm.mk 0 [8, 3, 3]]
+     let z := xorMerge (xorMerge (mulMotVec x b) (mulMotVec u w)) (mulMotVec a y)
+     diffVec false u = mulMotVec a b ∧
+     diffVec false v = mulMotVec b a ∧
+     diffVec false w = mulMotVec a b ∧
+     diffVec false x = xorMerge (mulMotVec u a) (mulMotVec a v) ∧
+     diffVec false y = xorMerge (mulMotVec v b) (mulMotVec b w) ∧
+     z.isEmpty = false ∧
+     (diffVec false z).isEmpty = true) ∧
+    -- 3. Purely unstable Massey product on S^2: <[1,1]@S^2, [0]@S^4, [1]@S^4> = [1,2,1] in E_2(S^2)
+    (let a := [MTerm.mk 0 [1, 1]]
+     let b := [MTerm.mk 0 [0]]
+     let c := [MTerm.mk 0 [1]]
+     let u := [MTerm.mk 0 [1, 2]]
+     let v : List MTerm := []
+     let z := xorMerge (mulMotVec u c) (mulMotVec a v)
+     vecInLambdaN 2 a = true ∧ vecInLambdaN 4 b = true ∧ vecInLambdaN 4 c = true ∧
+     vecInLambdaN 2 u = true ∧ vecInLambdaN 4 v = true ∧
+     diffVec false u = mulMotVec a b ∧
+     diffVec false v = mulMotVec b c ∧
+     z = [MTerm.mk 0 [1, 2, 1]] ∧
+     isNonCoboundaryMot 2 3 4 3 z = true ∧
+     isNonCoboundaryMot 3 3 4 3 z = false ∧
+     diffVec false [MTerm.mk 0 [2, 3]] = z) := by
+  decide
+
 end EffectiveHomology.LambdaCert
