@@ -1895,7 +1895,8 @@ fn main() {
             minres_p3::run_prove_beyond_toda();
         }
         Some("campaign") => {
-            monad_campaign::run_campaign(num_threads);
+            let only_prime: Option<u8> = args.get(2).and_then(|s| s.parse().ok());
+            monad_campaign::run_campaign(num_threads, only_prime);
         }
         _ => {
             eprintln!("Usage:");

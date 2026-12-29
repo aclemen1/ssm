@@ -23,6 +23,7 @@ inductive DiffProvenance where
   | ehpHopfLift (lowSphere highSphere : Nat) (inner : DiffProvenance)
   | pureSparsityM0 (prime stem sStab : Nat)
   | liuleviciusEInfty (prime sphere stem sU s0 nStab sStab : Nat)
+  | liuleviciusMultiEInfty (prime sphere stem sU dimU : Nat) (pairsS0 : List Nat) (imJS : Option Nat) (nStab sStab : Nat)
   deriving Repr, DecidableEq
 
 /-- Compteur de cout pour les calculs H_infty / Steenrod / Kunneth. -/
@@ -158,6 +159,7 @@ def isAbInitio : DiffProvenance → Bool
   | .ehpHopfLift _ _ inner => isAbInitio inner
   | .pureSparsityM0 _ _ _ => true
   | .liuleviciusEInfty _ _ _ _ _ _ _ => false
+  | .liuleviciusMultiEInfty _ _ _ _ _ _ _ _ _ => false
 
 /-- Borne de stabilisation M_0(p) formulee directement comme element du monoide `Calculation` d'EffM :
     β(k) = max k (floor((k+1)/(2p-3)) + 2) (pour p impair >= 3). -/
@@ -188,6 +190,47 @@ def uassLiuleviciusStep {α : Type}
 theorem m0StabCalc_dominates (p k : Nat) :
     (k + 1) / (2 * p - 3) + 2 ≤ (m0StabCalc p).β k :=
   Nat.le_max_right k _
+
+/-- Test diophantien exact de la famille v_1-periodique inconditionnelle de Liulevicius-Adams :
+    d_2(v_1^m b_0^r <h_0, h_0, h_1>) = v_1^m b_0^{r+1} <h_0, h_0, a_0> != 0
+    avec 0 <= r < p, m = s_0 - 2r - 2 >= 0, k - q*s_0 = (p*q - 2) + r*((p - 2)*q - 2). -/
+def isLiuleviciusV1Pair (p k s0 : Nat) : Bool :=
+  if p < 5 then false
+  else
+    let q := 2 * (p - 1)
+    let qs := q * s0
+    if k < qs then false
+    else
+      let delta := k - qs
+      let base := p * q - 2
+      let step := (p - 2) * q - 2
+      if delta < base || (delta - base) % step != 0 then false
+      else
+        let r := (delta - base) / step
+        (r < p) && (2 * r + 2 ≤ s0)
+
+/-- Etape monadique `UassEffM` V2 : multi-paires de Liulevicius + protection im-J par injectivite de E^infty. -/
+def uassMultiLiuleviciusStep {α : Type}
+    (p sphere stem sU dimU : Nat) (pairsS0 : List Nat) (imJS : Option Nat)
+    (nStab sStab lifts ops : Nat) (val : α) : HInftyEffM α :=
+  ⟨⟨⟨val, [DiffProvenance.liuleviciusMultiEInfty p sphere stem sU dimU pairsS0 imJS nStab sStab], ⟨lifts, ops⟩⟩,
+    m0StabCalc p, OracleCost.zero⟩⟩
+
+/-- Certification noyau pur (`decide`) des bidegres diophantiens cles (base Toda, multi-paires p=5,7,11, et p=13 k=4052). -/
+theorem liulevicius_v1_diophantine_certified :
+    isLiuleviciusV1Pair 5 54 2 = true ∧
+    isLiuleviciusV1Pair 7 106 2 = true ∧
+    isLiuleviciusV1Pair 11 258 2 = true ∧
+    isLiuleviciusV1Pair 13 358 2 = true ∧
+    isLiuleviciusV1Pair 5 208 13 = true ∧
+    isLiuleviciusV1Pair 5 254 16 = true ∧
+    isLiuleviciusV1Pair 5 254 27 = true ∧
+    isLiuleviciusV1Pair 7 694 22 = true ∧
+    isLiuleviciusV1Pair 7 694 51 = true ∧
+    isLiuleviciusV1Pair 11 2678 34 = true ∧
+    isLiuleviciusV1Pair 11 2678 123 = true ∧
+    isLiuleviciusV1Pair 13 4052 145 = true := by
+  decide
 
 /-- Composer deux etapes `HInftyEffM` compose leurs bornes `Calculation` (non commutativement)
     et additionne leurs compteurs de releves de chaines / Kunneth. -/
