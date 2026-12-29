@@ -38,10 +38,13 @@ Given a 1-connected simplicial set $X$ (spheres $S^n$, Moore spaces $M(\mathbb{Z
 - $\pi_{3..18}(S^3)_{(5)} = [\mathbb{Z}, 0^6, \mathbb{Z}/5, 0^6, \mathbb{Z}/5, \mathbb{Z}/5]$ in **0.008 s** (`CertS3_5loc_18_Cartan.lean`)
 - $\pi_{3..26}(S^3)_{(7)} = [\mathbb{Z}, 0^{10}, \mathbb{Z}/7, 0^{10}, \mathbb{Z}/7, \mathbb{Z}/7]$ in **0.013 s** (`CertS3_7loc_26_Cartan.lean`)
 
-### Unstable & $\mathbb{C}$-Motivic Adams Spectral Sequences (`SSM.LambdaAlgebra`, `SSM.MotivicLambda`, `LambdaCert.lean`)
-- **One-pass Curtis / Barannikov persistence algorithm** on $\Lambda$ and $\Lambda(n)$ (stems $0..22$, $s \le 13$ in **55.4 s**; stems $0..20$ in **14.5 s**): computes UASS $E_2^{s, n+k}(S^n)$ for all spheres simultaneously, explicit EHP differentials $d_r^{\mathrm{EHP}}$, stable permanent cycles with spheres of origin ($h_1..h_4$, $c_0, c_1, d_0, e_0, f_0, g, P d_0, P^2 h_2$), and explicit $h_0, h_1, h_2, h_3$ multiplicative structure on $\mathrm{Ext}_{\mathcal{A}}$.
-- **Dual Persistence $\tau$-Bockstein engine on $\Lambda^{\mathrm{mot}}$ over $\mathbb{F}_2[\tau]$** (stems $0..22$, $s \le 13$ in **75.5 s**; stems $0..20$ in **19.5 s**, 920 MiB RSS): computes in one pass per bidegree the chromatic cofiber $C(\tau) \simeq E_2^{\mathrm{ANSS}}$ (Gheorghe–Wang–Xu), all exact $\tau$-Bockstein differentials $d_r^\tau$, full $\mathbb{C}$-motivic $\mathrm{Ext}_{\mathcal{A}^{\mathrm{mot}}}$ (automatically recovering Dugger–Isaksen's weight-11 generator $\tau g$ in stem 20), and unstable motivic $C(\tau)$ + $\tau$-Bockstein on $S^2..S^5$ (showing $h_1^4$ is $\tau$-free on $S^2$ and becomes $\tau$-torsion upon $S^2 \to S^3$).
-- **Lean 4 pure-kernel verification (`lean/EffectiveHomology/LambdaCert.lean`)**: proves $\tau h_1^3 = h_0^2 h_2$, $d^2 = 0$ + motivic weight homogeneity through stem 8, UASS/stable Adams $E_2$-pages, $C(\tau) \simeq E_2^{\mathrm{ANSS}}$, $\tau h_1^4 = 0$, and the unstable birth of $\tau$-torsion at $S^2 \to S^3$ by pure `decide`.
+### Unstable & $\mathbb{C}$-Motivic Adams Spectral Sequences (`adams-rs/`, `SSM.LambdaAlgebra`, `SSM.MotivicLambda`, `LambdaCert.lean`)
+- **High-performance Rust engine (`adams-rs/`, zero crate dependencies)**: stack-allocated 21-byte `Copy` monomials + Ripser-style hybrid `BinaryHeap` sparse / `Vec<u64>` dense bitset column reduction — **11×–15× faster and 128× less RAM** than Haskell (`motivic 22 13` in **6.88 s, 45.9 MiB RSS** vs 75.5 s, 5.73 GiB).
+  - **One-pass Curtis / Barannikov persistence (`curtis`)**: reaches **stems 0..26 ($s \le 12$, 15.5 s, 196 MiB)** and **stems 0..32 ($s \le 9$, 17.2 s, 171 MiB)** for all spheres $S^n$ simultaneously, hitting $h_4 c_0, h_2 g, i, P^2 h_3, j$, the Kervaire invariant class $\theta_4 = h_4^2 = [15,15]@S^{16}$ (stem 30), $h_5 = [31]@S^{32}$ (stem 31), and $d_1, q$ (stem 32).
+  - **Dual Persistence $\tau$-Bockstein engine (`motivic`)**: computes $C(\tau) \simeq E_2^{\mathrm{ANSS}}$ (Gheorghe–Wang–Xu), all exact $\tau$-Bockstein differentials $d_r^\tau$, and full $\mathbb{C}$-motivic $\mathrm{Ext}_{\mathcal{A}^{\mathrm{mot}}}$ through **stem 26 ($s \le 12$, 27.7 s, 184 MiB)** and **stem 34 ($s \le 9$, 53.8 s, 243 MiB)** — automatically recovering Dugger–Isaksen's weight-11 $\tau g$ (stem 20) and separating $h_5$ ($w=16$) from $h_1 h_4^2, n$ ($w=17$) and $d_0 e_0$ ($w=18$) in stem 31 — plus unstable motivic $S^3, S^4$ through stem 24 ($s \le 12$, 4.9 s / 7.2 s, $\le 54$ MiB).
+  - **Explicit motivic cocycles, triple Massey products $\langle a, b, c \rangle$, and motivic $d_2$ solver (`massey 20 7`, 0.18 s, 20.8 MiB)**: verifies all 8 canonical motivic relations on cochains ($h_0^2 h_2 = \tau h_1^3$, $h_0 f_0 = \tau h_1 e_0$, $h_0^3 e_0 = \tau h_1^3 d_0$, $h_0(\tau g) = \tau(h_0 g)$, etc.), discovers **56 strictly nonzero** motivic triple Massey products with exact coboundary witnesses and exact indeterminacy ($\langle h_0, h_1, h_0 \rangle = \tau h_1^2$, $\langle h_1, h_0, h_2^2 \rangle = c_0$, $\langle h_2, h_1, h_3^2 \rangle = c_1$, $\langle h_2, h_3^2, h_0^2 \rangle = f_0 \bmod \tau h_1^3 h_4$, $\langle h_3, h_1^3, h_3 \rangle = h_1^3 h_4$, $\langle c_0, h_2, c_0 \rangle = h_0^2 g$, etc.), and solves $d_2$ via $\Delta w = 0$ + Leibniz + $\tau$-linearity (algebraically forcing $d_2(f_0) = h_0 h_2 d_0 = h_0^2 e_0$).
+- **Haskell reference engines (`SSM.LambdaAlgebra`, `SSM.MotivicLambda`)**: exact cross-checked implementation through stem 22 ($s \le 13$).
+- **Lean 4 pure-kernel verification (`lean/EffectiveHomology/LambdaCert.lean`)**: 5 theorems proved by pure `decide` (0 `sorry`, 0 `native_decide`, 20.3 s, 1.44 GiB RSS) — $\tau h_1^3 = h_0^2 h_2$, $d^2 = 0$ + motivic weight homogeneity through stem 8, UASS/stable Adams $E_2$-pages, $C(\tau) \simeq E_2^{\mathrm{ANSS}}$ + $\tau h_1^4 = 0$ + unstable $S^2 \to S^3$ $\tau$-torsion birth, and **4 explicit motivic triple Massey products at cochain level** ($\langle h_0, h_1, h_0 \rangle = \tau h_1^2$, $\langle h_1, h_2, h_1 \rangle = h_2^2$, $\langle h_1, h_0, h_2^2 \rangle = c_0 = [2,3,3]$ with zero-indeterminacy proof, and $\langle h_2, h_1, h_3^2 \rangle = c_1 = [5,7,7]$).
 
 ### Higher stems, $p$-local towers, Moore spaces, projective spaces & mixed wedges (SNF Lean 4 certified)
 | Space / Mode | Computed homotopy groups | Lean 4 certificate |
@@ -101,6 +104,17 @@ cabal run ssm -- lambda 22 13
 cabal run ssm -- motivic 22 13
 ```
 (Or directly with `ghc -O2 -isrc -iapp app/Main.hs -o ssm-bin`.)
+
+### High-stem Rust Adams / Motivic engine (`adams-rs/`, zero external crates)
+```bash
+cd adams-rs
+cargo build --release
+./target/release/adams-rs curtis  32 9       # All spheres UASS + Curtis EHP through stem 32 (17.2 s, 171 MiB)
+./target/release/adams-rs motivic 26 12      # C(tau) + tau-Bockstein + Ext_{A^{mot}} through stem 26 (27.7 s, 184 MiB)
+./target/release/adams-rs motivic 34 9       # Stable C-motivic through stem 34 (53.8 s, 243 MiB)
+./target/release/adams-rs motivic 24 12 3    # Unstable C-motivic S^3 through stem 24 (4.9 s, 43 MiB)
+./target/release/adams-rs massey  20 7       # Explicit cocycles, 56 Massey products, motivic d_2 (0.18 s, 21 MiB)
+```
 
 ### Lean 4 formal verification (Lean 4 v4.36.0, zero external dependencies)
 ```bash
