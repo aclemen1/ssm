@@ -18,6 +18,7 @@ use std::time::Instant;
 mod massey_ext;
 mod minres_p3;
 mod odd_lambda;
+mod tau2_inspect;
 
 const MAX_LEN: usize = 20;
 
@@ -1864,6 +1865,9 @@ fn main() {
                 .filter(|v: &Vec<usize>| !v.is_empty())
                 .unwrap_or_else(|| vec![3, 5, 7]);
             minres_p3::run_minres(p, max_k, max_s, &spheres);
+        }
+        Some("tau2-inspect") => {
+            tau2_inspect::run_tau2_inspect();
         }
         _ => {
             eprintln!("Usage:");

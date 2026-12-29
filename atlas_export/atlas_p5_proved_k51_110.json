@@ -1,0 +1,3969 @@
+{
+  "prime": 5,
+  "spheres": [
+    3,
+    5,
+    7,
+    9,
+    11,
+    13,
+    15,
+    17,
+    19,
+    21,
+    23,
+    25
+  ],
+  "k_range": [
+    51,
+    110
+  ],
+  "summary": {
+    "proved_total": 427,
+    "proved_zero": 331,
+    "proved_Z5": 96,
+    "open": 293
+  },
+  "note": "Cross-checked with 0 mismatches against Bousfield-Kan odd_lambda.rs; independently confirms Toda (1966) Thm 11.1 beyond Atlas k=50.",
+  "groups": [
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 51,
+      "homotopy_deg": 54,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 52,
+      "homotopy_deg": 55,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 4,
+      "proof": "Unique E_2 class at s=4 (s_stab=9), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 53,
+      "homotopy_deg": 56,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 4,
+      "proof": "Unique E_2 class at s=4 (s_stab=9), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 54,
+      "homotopy_deg": 57,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=9), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 55,
+      "homotopy_deg": 58,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 56,
+      "homotopy_deg": 59,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 57,
+      "homotopy_deg": 60,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 58,
+      "homotopy_deg": 61,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 59,
+      "homotopy_deg": 62,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 63,
+      "homotopy_deg": 66,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 64,
+      "homotopy_deg": 67,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 65,
+      "homotopy_deg": 68,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 66,
+      "homotopy_deg": 69,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 67,
+      "homotopy_deg": 70,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 71,
+      "homotopy_deg": 74,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 72,
+      "homotopy_deg": 75,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 73,
+      "homotopy_deg": 76,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 74,
+      "homotopy_deg": 77,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 75,
+      "homotopy_deg": 78,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 79,
+      "homotopy_deg": 82,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 10,
+      "proof": "Unique E_2 class at s=10 (s_stab=13), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 80,
+      "homotopy_deg": 83,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 81,
+      "homotopy_deg": 84,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 82,
+      "homotopy_deg": 85,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 83,
+      "homotopy_deg": 86,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 87,
+      "homotopy_deg": 90,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 88,
+      "homotopy_deg": 91,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 89,
+      "homotopy_deg": 92,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 90,
+      "homotopy_deg": 93,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 6,
+      "proof": "Unique E_2 class at s=6 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 91,
+      "homotopy_deg": 94,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 6,
+      "proof": "Unique E_2 class at s=6 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 95,
+      "homotopy_deg": 98,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 96,
+      "homotopy_deg": 99,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 97,
+      "homotopy_deg": 100,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 103,
+      "homotopy_deg": 106,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 104,
+      "homotopy_deg": 107,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^3",
+      "n": 3,
+      "stem": 105,
+      "homotopy_deg": 108,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^3; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 51,
+      "homotopy_deg": 56,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 52,
+      "homotopy_deg": 57,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(52)=9"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 55,
+      "homotopy_deg": 60,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 56,
+      "homotopy_deg": 61,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 57,
+      "homotopy_deg": 62,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 58,
+      "homotopy_deg": 63,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 59,
+      "homotopy_deg": 64,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 60,
+      "homotopy_deg": 65,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 4,
+      "proof": "Unique E_2 class at s=4 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 63,
+      "homotopy_deg": 68,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 64,
+      "homotopy_deg": 69,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 65,
+      "homotopy_deg": 70,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 66,
+      "homotopy_deg": 71,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 67,
+      "homotopy_deg": 72,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 71,
+      "homotopy_deg": 76,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 72,
+      "homotopy_deg": 77,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 73,
+      "homotopy_deg": 78,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 74,
+      "homotopy_deg": 79,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 75,
+      "homotopy_deg": 80,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 80,
+      "homotopy_deg": 85,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 81,
+      "homotopy_deg": 86,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 82,
+      "homotopy_deg": 87,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 83,
+      "homotopy_deg": 88,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 87,
+      "homotopy_deg": 92,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 88,
+      "homotopy_deg": 93,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 89,
+      "homotopy_deg": 94,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 90,
+      "homotopy_deg": 95,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(90)=15"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 95,
+      "homotopy_deg": 100,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 96,
+      "homotopy_deg": 101,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 97,
+      "homotopy_deg": 102,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 98,
+      "homotopy_deg": 103,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 6,
+      "proof": "Unique E_2 class at s=6 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 103,
+      "homotopy_deg": 108,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 104,
+      "homotopy_deg": 109,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^5",
+      "n": 5,
+      "stem": 105,
+      "homotopy_deg": 110,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^5; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 51,
+      "homotopy_deg": 58,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 52,
+      "homotopy_deg": 59,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(52)=9"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 55,
+      "homotopy_deg": 62,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 56,
+      "homotopy_deg": 63,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 57,
+      "homotopy_deg": 64,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 58,
+      "homotopy_deg": 65,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 59,
+      "homotopy_deg": 66,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 60,
+      "homotopy_deg": 67,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(60)=10"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 63,
+      "homotopy_deg": 70,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 64,
+      "homotopy_deg": 71,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 65,
+      "homotopy_deg": 72,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 66,
+      "homotopy_deg": 73,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 67,
+      "homotopy_deg": 74,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 68,
+      "homotopy_deg": 75,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 4,
+      "proof": "Unique E_2 class at s=4 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 71,
+      "homotopy_deg": 78,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 72,
+      "homotopy_deg": 79,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 73,
+      "homotopy_deg": 80,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 74,
+      "homotopy_deg": 81,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 75,
+      "homotopy_deg": 82,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 80,
+      "homotopy_deg": 87,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 81,
+      "homotopy_deg": 88,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 82,
+      "homotopy_deg": 89,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 83,
+      "homotopy_deg": 90,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 87,
+      "homotopy_deg": 94,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 88,
+      "homotopy_deg": 95,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 89,
+      "homotopy_deg": 96,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 90,
+      "homotopy_deg": 97,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(90)=15"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 95,
+      "homotopy_deg": 102,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 96,
+      "homotopy_deg": 103,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 97,
+      "homotopy_deg": 104,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 98,
+      "homotopy_deg": 105,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(98)=16"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 103,
+      "homotopy_deg": 110,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 104,
+      "homotopy_deg": 111,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 105,
+      "homotopy_deg": 112,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^7; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^7",
+      "n": 7,
+      "stem": 106,
+      "homotopy_deg": 113,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 6,
+      "proof": "Unique E_2 class at s=6 (s_stab=17), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 51,
+      "homotopy_deg": 60,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 52,
+      "homotopy_deg": 61,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(52)=9"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 55,
+      "homotopy_deg": 64,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 56,
+      "homotopy_deg": 65,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 57,
+      "homotopy_deg": 66,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 58,
+      "homotopy_deg": 67,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 59,
+      "homotopy_deg": 68,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 60,
+      "homotopy_deg": 69,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(60)=10"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 63,
+      "homotopy_deg": 72,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 64,
+      "homotopy_deg": 73,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 65,
+      "homotopy_deg": 74,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 66,
+      "homotopy_deg": 75,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 67,
+      "homotopy_deg": 76,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 68,
+      "homotopy_deg": 77,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(68)=11"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 71,
+      "homotopy_deg": 80,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 72,
+      "homotopy_deg": 81,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 73,
+      "homotopy_deg": 82,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 74,
+      "homotopy_deg": 83,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 75,
+      "homotopy_deg": 84,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 80,
+      "homotopy_deg": 89,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 81,
+      "homotopy_deg": 90,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 82,
+      "homotopy_deg": 91,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 83,
+      "homotopy_deg": 92,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 84,
+      "homotopy_deg": 93,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 87,
+      "homotopy_deg": 96,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 88,
+      "homotopy_deg": 97,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 89,
+      "homotopy_deg": 98,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 90,
+      "homotopy_deg": 99,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(90)=15"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 95,
+      "homotopy_deg": 104,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 96,
+      "homotopy_deg": 105,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 97,
+      "homotopy_deg": 106,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 98,
+      "homotopy_deg": 107,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(98)=16"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 103,
+      "homotopy_deg": 112,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 104,
+      "homotopy_deg": 113,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 105,
+      "homotopy_deg": 114,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^9",
+      "n": 9,
+      "stem": 106,
+      "homotopy_deg": 115,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^9; F_5) = 0 for all 1 <= s <= s_stab(106)=17"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 51,
+      "homotopy_deg": 62,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 52,
+      "homotopy_deg": 63,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(52)=9"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 55,
+      "homotopy_deg": 66,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 56,
+      "homotopy_deg": 67,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 57,
+      "homotopy_deg": 68,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 58,
+      "homotopy_deg": 69,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 59,
+      "homotopy_deg": 70,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 60,
+      "homotopy_deg": 71,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(60)=10"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 63,
+      "homotopy_deg": 74,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 64,
+      "homotopy_deg": 75,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 65,
+      "homotopy_deg": 76,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 66,
+      "homotopy_deg": 77,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 67,
+      "homotopy_deg": 78,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 68,
+      "homotopy_deg": 79,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(68)=11"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 71,
+      "homotopy_deg": 82,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 72,
+      "homotopy_deg": 83,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 73,
+      "homotopy_deg": 84,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 74,
+      "homotopy_deg": 85,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 75,
+      "homotopy_deg": 86,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 80,
+      "homotopy_deg": 91,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 81,
+      "homotopy_deg": 92,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 82,
+      "homotopy_deg": 93,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 83,
+      "homotopy_deg": 94,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 84,
+      "homotopy_deg": 95,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 4,
+      "proof": "Unique E_2 class at s=4 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 87,
+      "homotopy_deg": 98,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 88,
+      "homotopy_deg": 99,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 89,
+      "homotopy_deg": 100,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 90,
+      "homotopy_deg": 101,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(90)=15"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 95,
+      "homotopy_deg": 106,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 96,
+      "homotopy_deg": 107,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 97,
+      "homotopy_deg": 108,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 98,
+      "homotopy_deg": 109,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(98)=16"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 103,
+      "homotopy_deg": 114,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 104,
+      "homotopy_deg": 115,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 105,
+      "homotopy_deg": 116,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^11",
+      "n": 11,
+      "stem": 106,
+      "homotopy_deg": 117,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^11; F_5) = 0 for all 1 <= s <= s_stab(106)=17"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 51,
+      "homotopy_deg": 64,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 52,
+      "homotopy_deg": 65,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(52)=9"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 55,
+      "homotopy_deg": 68,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 56,
+      "homotopy_deg": 69,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 57,
+      "homotopy_deg": 70,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 58,
+      "homotopy_deg": 71,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 59,
+      "homotopy_deg": 72,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 60,
+      "homotopy_deg": 73,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(60)=10"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 63,
+      "homotopy_deg": 76,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 64,
+      "homotopy_deg": 77,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 65,
+      "homotopy_deg": 78,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 66,
+      "homotopy_deg": 79,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 67,
+      "homotopy_deg": 80,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 68,
+      "homotopy_deg": 81,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(68)=11"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 71,
+      "homotopy_deg": 84,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 72,
+      "homotopy_deg": 85,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 73,
+      "homotopy_deg": 86,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 74,
+      "homotopy_deg": 87,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 75,
+      "homotopy_deg": 88,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 80,
+      "homotopy_deg": 93,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 81,
+      "homotopy_deg": 94,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 82,
+      "homotopy_deg": 95,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 83,
+      "homotopy_deg": 96,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 84,
+      "homotopy_deg": 97,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(84)=14"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 87,
+      "homotopy_deg": 100,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 88,
+      "homotopy_deg": 101,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 89,
+      "homotopy_deg": 102,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 90,
+      "homotopy_deg": 103,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(90)=15"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 95,
+      "homotopy_deg": 108,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 96,
+      "homotopy_deg": 109,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 97,
+      "homotopy_deg": 110,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 98,
+      "homotopy_deg": 111,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(98)=16"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 103,
+      "homotopy_deg": 116,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 104,
+      "homotopy_deg": 117,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 105,
+      "homotopy_deg": 118,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^13",
+      "n": 13,
+      "stem": 106,
+      "homotopy_deg": 119,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^13; F_5) = 0 for all 1 <= s <= s_stab(106)=17"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 51,
+      "homotopy_deg": 66,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 52,
+      "homotopy_deg": 67,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(52)=9"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 55,
+      "homotopy_deg": 70,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 56,
+      "homotopy_deg": 71,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 57,
+      "homotopy_deg": 72,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 58,
+      "homotopy_deg": 73,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 59,
+      "homotopy_deg": 74,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 60,
+      "homotopy_deg": 75,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(60)=10"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 63,
+      "homotopy_deg": 78,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 64,
+      "homotopy_deg": 79,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 65,
+      "homotopy_deg": 80,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 66,
+      "homotopy_deg": 81,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 67,
+      "homotopy_deg": 82,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 68,
+      "homotopy_deg": 83,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(68)=11"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 71,
+      "homotopy_deg": 86,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 72,
+      "homotopy_deg": 87,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 73,
+      "homotopy_deg": 88,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 74,
+      "homotopy_deg": 89,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 75,
+      "homotopy_deg": 90,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 80,
+      "homotopy_deg": 95,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 81,
+      "homotopy_deg": 96,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 82,
+      "homotopy_deg": 97,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 83,
+      "homotopy_deg": 98,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 84,
+      "homotopy_deg": 99,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(84)=14"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 87,
+      "homotopy_deg": 102,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 88,
+      "homotopy_deg": 103,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 89,
+      "homotopy_deg": 104,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 90,
+      "homotopy_deg": 105,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(90)=15"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 95,
+      "homotopy_deg": 110,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 96,
+      "homotopy_deg": 111,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 97,
+      "homotopy_deg": 112,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 98,
+      "homotopy_deg": 113,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(98)=16"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 103,
+      "homotopy_deg": 118,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 104,
+      "homotopy_deg": 119,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 105,
+      "homotopy_deg": 120,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^15",
+      "n": 15,
+      "stem": 106,
+      "homotopy_deg": 121,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^15; F_5) = 0 for all 1 <= s <= s_stab(106)=17"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 51,
+      "homotopy_deg": 68,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 52,
+      "homotopy_deg": 69,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(52)=9"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 55,
+      "homotopy_deg": 72,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 56,
+      "homotopy_deg": 73,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 57,
+      "homotopy_deg": 74,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 58,
+      "homotopy_deg": 75,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 59,
+      "homotopy_deg": 76,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 60,
+      "homotopy_deg": 77,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(60)=10"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 63,
+      "homotopy_deg": 80,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 64,
+      "homotopy_deg": 81,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 65,
+      "homotopy_deg": 82,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 66,
+      "homotopy_deg": 83,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 67,
+      "homotopy_deg": 84,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 68,
+      "homotopy_deg": 85,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(68)=11"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 71,
+      "homotopy_deg": 88,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 72,
+      "homotopy_deg": 89,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 73,
+      "homotopy_deg": 90,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 74,
+      "homotopy_deg": 91,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 75,
+      "homotopy_deg": 92,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 80,
+      "homotopy_deg": 97,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 81,
+      "homotopy_deg": 98,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 82,
+      "homotopy_deg": 99,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 83,
+      "homotopy_deg": 100,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 84,
+      "homotopy_deg": 101,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(84)=14"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 87,
+      "homotopy_deg": 104,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 88,
+      "homotopy_deg": 105,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 89,
+      "homotopy_deg": 106,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 90,
+      "homotopy_deg": 107,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(90)=15"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 95,
+      "homotopy_deg": 112,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 96,
+      "homotopy_deg": 113,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 97,
+      "homotopy_deg": 114,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 98,
+      "homotopy_deg": 115,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(98)=16"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 103,
+      "homotopy_deg": 120,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 104,
+      "homotopy_deg": 121,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 105,
+      "homotopy_deg": 122,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^17",
+      "n": 17,
+      "stem": 106,
+      "homotopy_deg": 123,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^17; F_5) = 0 for all 1 <= s <= s_stab(106)=17"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 51,
+      "homotopy_deg": 70,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 52,
+      "homotopy_deg": 71,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(52)=9"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 55,
+      "homotopy_deg": 74,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 56,
+      "homotopy_deg": 75,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 57,
+      "homotopy_deg": 76,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 58,
+      "homotopy_deg": 77,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 59,
+      "homotopy_deg": 78,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 60,
+      "homotopy_deg": 79,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(60)=10"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 63,
+      "homotopy_deg": 82,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 64,
+      "homotopy_deg": 83,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 65,
+      "homotopy_deg": 84,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 66,
+      "homotopy_deg": 85,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 67,
+      "homotopy_deg": 86,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 68,
+      "homotopy_deg": 87,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(68)=11"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 71,
+      "homotopy_deg": 90,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 72,
+      "homotopy_deg": 91,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 73,
+      "homotopy_deg": 92,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 74,
+      "homotopy_deg": 93,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 75,
+      "homotopy_deg": 94,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 80,
+      "homotopy_deg": 99,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 81,
+      "homotopy_deg": 100,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 82,
+      "homotopy_deg": 101,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 83,
+      "homotopy_deg": 102,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 84,
+      "homotopy_deg": 103,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(84)=14"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 87,
+      "homotopy_deg": 106,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 88,
+      "homotopy_deg": 107,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 89,
+      "homotopy_deg": 108,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 90,
+      "homotopy_deg": 109,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(90)=15"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 95,
+      "homotopy_deg": 114,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 96,
+      "homotopy_deg": 115,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 97,
+      "homotopy_deg": 116,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 98,
+      "homotopy_deg": 117,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(98)=16"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 103,
+      "homotopy_deg": 122,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 104,
+      "homotopy_deg": 123,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 105,
+      "homotopy_deg": 124,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^19",
+      "n": 19,
+      "stem": 106,
+      "homotopy_deg": 125,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^19; F_5) = 0 for all 1 <= s <= s_stab(106)=17"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 51,
+      "homotopy_deg": 72,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 52,
+      "homotopy_deg": 73,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(52)=9"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 55,
+      "homotopy_deg": 76,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 56,
+      "homotopy_deg": 77,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 57,
+      "homotopy_deg": 78,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 58,
+      "homotopy_deg": 79,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 59,
+      "homotopy_deg": 80,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 60,
+      "homotopy_deg": 81,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(60)=10"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 63,
+      "homotopy_deg": 84,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 64,
+      "homotopy_deg": 85,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 65,
+      "homotopy_deg": 86,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 66,
+      "homotopy_deg": 87,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 67,
+      "homotopy_deg": 88,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 68,
+      "homotopy_deg": 89,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(68)=11"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 71,
+      "homotopy_deg": 92,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 72,
+      "homotopy_deg": 93,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 73,
+      "homotopy_deg": 94,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 74,
+      "homotopy_deg": 95,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 75,
+      "homotopy_deg": 96,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 80,
+      "homotopy_deg": 101,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 81,
+      "homotopy_deg": 102,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 82,
+      "homotopy_deg": 103,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 83,
+      "homotopy_deg": 104,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 84,
+      "homotopy_deg": 105,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(84)=14"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 87,
+      "homotopy_deg": 108,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 88,
+      "homotopy_deg": 109,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 89,
+      "homotopy_deg": 110,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 90,
+      "homotopy_deg": 111,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(90)=15"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 95,
+      "homotopy_deg": 116,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 96,
+      "homotopy_deg": 117,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 97,
+      "homotopy_deg": 118,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 98,
+      "homotopy_deg": 119,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(98)=16"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 103,
+      "homotopy_deg": 124,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 104,
+      "homotopy_deg": 125,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 105,
+      "homotopy_deg": 126,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^21",
+      "n": 21,
+      "stem": 106,
+      "homotopy_deg": 127,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^21; F_5) = 0 for all 1 <= s <= s_stab(106)=17"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 51,
+      "homotopy_deg": 74,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 52,
+      "homotopy_deg": 75,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(52)=9"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 55,
+      "homotopy_deg": 78,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 56,
+      "homotopy_deg": 79,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 57,
+      "homotopy_deg": 80,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 58,
+      "homotopy_deg": 81,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 59,
+      "homotopy_deg": 82,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 60,
+      "homotopy_deg": 83,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(60)=10"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 63,
+      "homotopy_deg": 86,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 64,
+      "homotopy_deg": 87,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 65,
+      "homotopy_deg": 88,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 66,
+      "homotopy_deg": 89,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 67,
+      "homotopy_deg": 90,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 68,
+      "homotopy_deg": 91,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(68)=11"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 71,
+      "homotopy_deg": 94,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 72,
+      "homotopy_deg": 95,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 73,
+      "homotopy_deg": 96,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 74,
+      "homotopy_deg": 97,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 75,
+      "homotopy_deg": 98,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 80,
+      "homotopy_deg": 103,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 81,
+      "homotopy_deg": 104,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 82,
+      "homotopy_deg": 105,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 83,
+      "homotopy_deg": 106,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 84,
+      "homotopy_deg": 107,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(84)=14"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 87,
+      "homotopy_deg": 110,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 88,
+      "homotopy_deg": 111,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 89,
+      "homotopy_deg": 112,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 90,
+      "homotopy_deg": 113,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(90)=15"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 95,
+      "homotopy_deg": 118,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 96,
+      "homotopy_deg": 119,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 97,
+      "homotopy_deg": 120,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 98,
+      "homotopy_deg": 121,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(98)=16"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 103,
+      "homotopy_deg": 126,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 104,
+      "homotopy_deg": 127,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 105,
+      "homotopy_deg": 128,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^23",
+      "n": 23,
+      "stem": 106,
+      "homotopy_deg": 129,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^23; F_5) = 0 for all 1 <= s <= s_stab(106)=17"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 51,
+      "homotopy_deg": 76,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(51)=9"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 52,
+      "homotopy_deg": 77,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(52)=9"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 55,
+      "homotopy_deg": 80,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 7,
+      "proof": "Unique E_2 class at s=7 (s_stab=10), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 56,
+      "homotopy_deg": 81,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(56)=10"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 57,
+      "homotopy_deg": 82,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(57)=10"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 58,
+      "homotopy_deg": 83,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(58)=10"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 59,
+      "homotopy_deg": 84,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(59)=10"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 60,
+      "homotopy_deg": 85,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(60)=10"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 63,
+      "homotopy_deg": 88,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 8,
+      "proof": "Unique E_2 class at s=8 (s_stab=11), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 64,
+      "homotopy_deg": 89,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(64)=11"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 65,
+      "homotopy_deg": 90,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(65)=11"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 66,
+      "homotopy_deg": 91,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(66)=11"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 67,
+      "homotopy_deg": 92,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(67)=11"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 68,
+      "homotopy_deg": 93,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(68)=11"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 71,
+      "homotopy_deg": 96,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 9,
+      "proof": "Unique E_2 class at s=9 (s_stab=12), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 72,
+      "homotopy_deg": 97,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(72)=12"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 73,
+      "homotopy_deg": 98,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(73)=12"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 74,
+      "homotopy_deg": 99,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(74)=12"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 75,
+      "homotopy_deg": 100,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(75)=12"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 80,
+      "homotopy_deg": 105,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(80)=13"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 81,
+      "homotopy_deg": 106,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(81)=13"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 82,
+      "homotopy_deg": 107,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(82)=13"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 83,
+      "homotopy_deg": 108,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 5,
+      "proof": "Unique E_2 class at s=5 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 84,
+      "homotopy_deg": 109,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(84)=14"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 87,
+      "homotopy_deg": 112,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 11,
+      "proof": "Unique E_2 class at s=11 (s_stab=14), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 88,
+      "homotopy_deg": 113,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(88)=14"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 89,
+      "homotopy_deg": 114,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(89)=14"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 90,
+      "homotopy_deg": 115,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(90)=15"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 95,
+      "homotopy_deg": 120,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 12,
+      "proof": "Unique E_2 class at s=12 (s_stab=15), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 96,
+      "homotopy_deg": 121,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(96)=15"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 97,
+      "homotopy_deg": 122,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(97)=16"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 98,
+      "homotopy_deg": 123,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(98)=16"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 103,
+      "homotopy_deg": 128,
+      "prime": 5,
+      "group": "Z/5",
+      "adams_s": 13,
+      "proof": "Unique E_2 class at s=13 (s_stab=16), zero possible d_r (r>=2) in or out"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 104,
+      "homotopy_deg": 129,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(104)=17"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 105,
+      "homotopy_deg": 130,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(105)=17"
+    },
+    {
+      "sphere": "S^25",
+      "n": 25,
+      "stem": 106,
+      "homotopy_deg": 131,
+      "prime": 5,
+      "group": "0",
+      "proof": "E_2^{UASS}(S^25; F_5) = 0 for all 1 <= s <= s_stab(106)=17"
+    }
+  ]
+}
