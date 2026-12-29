@@ -552,7 +552,466 @@ fn resolve_sphere_up(
     dims
 }
 
-/// Run minimal resolution in U_p on odd spheres S^{n0} and extract rigorously proved unstable groups
+/// Full minimal U_p-resolution data for an odd sphere S^{n0}, keeping generators, differentials,
+/// and exact boundary preimage solvers so we can lift double suspensions E^2 and Yoneda products!
+struct UpResFull {
+    n0: usize,
+    gens: Vec<Vec<usize>>,
+    imgs: Vec<Vec<Vec<((u32, u32), u8)>>>,
+    /// piv_im[(s, t)] maps pivot_key=(prev_j, mid) -> (reduced_col_in_F_{s-1}, preimage_in_F_s)
+    piv_im: HashMap<(usize, usize), HashMap<(u32, u32), (Vec<((u32, u32), u8)>, Vec<((u32, u32), u8)>)>>,
+}
+
+/// Sparse linear combination of F_s elements mod p.
+fn add_sparse_fp(
+    p: u8,
+    dst: &mut BTreeMap<(u32, u32), u8>,
+    src: &[((u32, u32), u8)],
+    scale: u8,
+) {
+    let pu = p as usize;
+    let sc = scale as usize;
+    if sc == 0 {
+        return;
+    }
+    for &(k, c) in src {
+        let add = (c as usize * sc) % pu;
+        if add == 0 {
+            continue;
+        }
+        let cur = *dst.get(&k).unwrap_or(&0) as usize;
+        let nv = ((cur + add) % pu) as u8;
+        if nv == 0 {
+            dst.remove(&k);
+        } else {
+            dst.insert(k, nv);
+        }
+    }
+}
+
+/// Build full U_p minimal resolution with stored exact preimage solvers.
+fn resolve_sphere_up_full(
+    alg: &mut SteenrodAlg,
+    n0: usize,
+    max_s: usize,
+    max_k: usize,
+) -> UpResFull {
+    let p = alg.p;
+    let pu = p as usize;
+    let mut gens: Vec<Vec<usize>> = vec![vec![n0]];
+    let mut imgs: Vec<Vec<Vec<((u32, u32), u8)>>> = vec![Vec::new()];
+    let mut piv_im: HashMap<(usize, usize), HashMap<(u32, u32), (Vec<((u32, u32), u8)>, Vec<((u32, u32), u8)>)>> =
+        HashMap::new();
+
+    let basis_at = |alg: &SteenrodAlg, gens_s: &[usize], t: usize| -> Vec<(u32, u32)> {
+        let mut out = Vec::new();
+        for (j, &m) in gens_s.iter().enumerate() {
+            if t < m {
+                continue;
+            }
+            let d = t - m;
+            if d > alg.max_deg {
+                continue;
+            }
+            for &mid in &alg.by_deg[d] {
+                if alg.mono_exc[mid as usize] > m {
+                    break;
+                }
+                out.push((j as u32, mid));
+            }
+        }
+        out
+    };
+
+    let apply_op = |alg: &mut SteenrodAlg,
+                    gens_tgt: &[usize],
+                    op_id: u32,
+                    vec: &[((u32, u32), u8)]|
+     -> Vec<((u32, u32), u8)> {
+        let mut acc: HashMap<(u32, u32), u8> = HashMap::new();
+        for &((j, tid), c) in vec {
+            let m = gens_tgt[j as usize];
+            let prod = alg.mul_mono(op_id, tid);
+            for (rid, rc) in prod {
+                if alg.mono_exc[rid as usize] <= m {
+                    let add = (c as usize * rc as usize) % pu;
+                    if add != 0 {
+                        let e = acc.entry((j, rid)).or_insert(0);
+                        *e = ((*e as usize + add) % pu) as u8;
+                        if *e == 0 {
+                            acc.remove(&(j, rid));
+                        }
+                    }
+                }
+            }
+        }
+        let mut out: Vec<((u32, u32), u8)> = acc.into_iter().collect();
+        out.sort_unstable();
+        out
+    };
+
+    for s in 1..=max_s {
+        gens.push(Vec::new());
+        imgs.push(Vec::new());
+        let t_limit = n0 + max_k + s;
+
+        for t in (n0 + 1)..=t_limit {
+            let b_prev = basis_at(alg, &gens[s - 1], t);
+            if b_prev.is_empty() {
+                continue;
+            }
+            let idx_prev: HashMap<(u32, u32), u32> =
+                b_prev.iter().enumerate().map(|(i, &x)| (x, i as u32)).collect();
+
+            // Step A: Kernel of d_{s-1}
+            let mut ker_vecs: Vec<Vec<(u32, u8)>> = Vec::new();
+            if s == 1 {
+                for i in 0..b_prev.len() {
+                    ker_vecs.push(vec![(i as u32, 1)]);
+                }
+            } else {
+                let b_pp = basis_at(alg, &gens[s - 2], t);
+                let idx_pp: HashMap<(u32, u32), u32> =
+                    b_pp.iter().enumerate().map(|(i, &x)| (x, i as u32)).collect();
+                let mut kpivs: HashMap<u32, (Vec<(u32, u8)>, Vec<(u32, u8)>)> = HashMap::new();
+                for (col_i, &(j, mid)) in b_prev.iter().enumerate() {
+                    let im = apply_op(alg, &gens[s - 2], mid, &imgs[s - 1][j as usize]);
+                    let mut v: BTreeMap<u32, u8> = BTreeMap::new();
+                    for (k_elem, coeff) in im {
+                        v.insert(idx_pp[&k_elem], coeff);
+                    }
+                    let mut comb: BTreeMap<u32, u8> = BTreeMap::new();
+                    comb.insert(col_i as u32, 1);
+                    while let Some((&pv, &cv)) = v.iter().next_back() {
+                        if let Some((pcol, pcomb)) = kpivs.get(&pv) {
+                            let fac = cv as usize;
+                            for &(r, val) in pcol {
+                                let sub = (fac * val as usize) % pu;
+                                if sub == 0 { continue; }
+                                let cur = *v.get(&r).unwrap_or(&0) as usize;
+                                let nv = ((cur + pu - sub) % pu) as u8;
+                                if nv == 0 { v.remove(&r); } else { v.insert(r, nv); }
+                            }
+                            for &(r, val) in pcomb {
+                                let sub = (fac * val as usize) % pu;
+                                if sub == 0 { continue; }
+                                let cur = *comb.get(&r).unwrap_or(&0) as usize;
+                                let nv = ((cur + pu - sub) % pu) as u8;
+                                if nv == 0 { comb.remove(&r); } else { comb.insert(r, nv); }
+                            }
+                        } else {
+                            let inv = mod_inv(cv, p) as usize;
+                            let nc: Vec<(u32, u8)> = v.iter().map(|(&r, &val)| (r, ((val as usize * inv) % pu) as u8)).collect();
+                            let nb: Vec<(u32, u8)> = comb.iter().map(|(&r, &val)| (r, ((val as usize * inv) % pu) as u8)).collect();
+                            kpivs.insert(pv, (nc, nb));
+                            comb.clear();
+                            break;
+                        }
+                    }
+                    if !comb.is_empty() {
+                        ker_vecs.push(comb.into_iter().collect());
+                    }
+                }
+            }
+
+            // Step B: Image of existing F_s generators WITH preimage tracking!
+            let mut im_pivs_full: HashMap<(u32, u32), (Vec<((u32, u32), u8)>, Vec<((u32, u32), u8)>)> = HashMap::new();
+            let b_cur = basis_at(alg, &gens[s], t);
+            for (j, mid) in b_cur {
+                let im = apply_op(alg, &gens[s - 1], mid, &imgs[s][j as usize]);
+                let mut v: BTreeMap<(u32, u32), u8> = im.into_iter().collect();
+                let mut pre: BTreeMap<(u32, u32), u8> = BTreeMap::new();
+                pre.insert((j, mid), 1);
+                while let Some((&pv, &cv)) = v.iter().next_back() {
+                    if let Some((pcol, ppre)) = im_pivs_full.get(&pv) {
+                        let neg = ((pu - cv as usize) % pu) as u8;
+                        add_sparse_fp(p, &mut v, pcol, neg);
+                        add_sparse_fp(p, &mut pre, ppre, neg);
+                    } else {
+                        let inv = mod_inv(cv, p);
+                        let nc: Vec<((u32, u32), u8)> = v.iter().map(|(&k, &c)| (k, ((c as usize * inv as usize) % pu) as u8)).collect();
+                        let np: Vec<((u32, u32), u8)> = pre.iter().map(|(&k, &c)| (k, ((c as usize * inv as usize) % pu) as u8)).collect();
+                        im_pivs_full.insert(pv, (nc, np));
+                        break;
+                    }
+                }
+            }
+
+            // Step C: Spawn minimal generators & record them in im_pivs_full!
+            let _ = idx_prev;
+            for kv in ker_vecs {
+                let img_elem: Vec<((u32, u32), u8)> = kv.into_iter().map(|(idx, c)| (b_prev[idx as usize], c)).collect();
+                let mut v: BTreeMap<(u32, u32), u8> = img_elem.iter().copied().collect();
+                let mut pre_tmp: BTreeMap<(u32, u32), u8> = BTreeMap::new();
+                while let Some((&pv, &cv)) = v.iter().next_back() {
+                    if let Some((pcol, ppre)) = im_pivs_full.get(&pv) {
+                        let neg = ((pu - cv as usize) % pu) as u8;
+                        add_sparse_fp(p, &mut v, pcol, neg);
+                        add_sparse_fp(p, &mut pre_tmp, ppre, neg);
+                    } else {
+                        let new_j = gens[s].len() as u32;
+                        gens[s].push(t);
+                        imgs[s].push(img_elem);
+                        pre_tmp.insert((new_j, 0), 1);
+                        let inv = mod_inv(cv, p);
+                        let nc: Vec<((u32, u32), u8)> = v.iter().map(|(&k, &c)| (k, ((c as usize * inv as usize) % pu) as u8)).collect();
+                        let np: Vec<((u32, u32), u8)> = pre_tmp.iter().map(|(&k, &c)| (k, ((c as usize * inv as usize) % pu) as u8)).collect();
+                        im_pivs_full.insert(pv, (nc, np));
+                        break;
+                    }
+                }
+            }
+            piv_im.insert((s, t), im_pivs_full);
+        }
+    }
+
+    UpResFull { n0, gens, imgs, piv_im }
+}
+
+impl UpResFull {
+    fn lift_cycle(&self, p: u8, s_tgt: usize, t: usize, cyc: &[((u32, u32), u8)]) -> Vec<((u32, u32), u8)> {
+        if cyc.is_empty() {
+            return Vec::new();
+        }
+        let pu = p as usize;
+        let pivs = self.piv_im.get(&(s_tgt + 1, t)).expect("missing piv_im in UpResFull");
+        let mut v: BTreeMap<(u32, u32), u8> = cyc.iter().copied().collect();
+        let mut pre: BTreeMap<(u32, u32), u8> = BTreeMap::new();
+        while let Some((&pv, &cv)) = v.iter().next_back() {
+            let (pcol, ppre) = pivs.get(&pv).unwrap_or_else(|| {
+                panic!("UpResFull::lift_cycle failed at s_tgt={}, t={}, pv={:?}", s_tgt, t, pv);
+            });
+            let neg = ((pu - cv as usize) % pu) as u8;
+            add_sparse_fp(p, &mut v, pcol, neg);
+            add_sparse_fp(p, &mut pre, ppre, cv);
+        }
+        pre.into_iter().collect()
+    }
+
+    fn apply_d(&self, alg: &mut SteenrodAlg, s: usize, el: &[((u32, u32), u8)]) -> Vec<((u32, u32), u8)> {
+        if s == 0 {
+            return Vec::new();
+        }
+        let pu = alg.p as usize;
+        let mut acc: BTreeMap<(u32, u32), u8> = BTreeMap::new();
+        for &((j, mid), c) in el {
+            for &((pj, pmid), pc) in &self.imgs[s][j as usize] {
+                let m = self.gens[s - 1][pj as usize];
+                for (rid, rc) in alg.mul_mono(mid, pmid) {
+                    if alg.mono_exc[rid as usize] <= m {
+                        let add = ((c as usize * pc as usize) % pu * rc as usize) % pu;
+                        if add != 0 {
+                            let cur = *acc.get(&(pj, rid)).unwrap_or(&0) as usize;
+                            let nv = ((cur + add) % pu) as u8;
+                            if nv == 0 { acc.remove(&(pj, rid)); } else { acc.insert((pj, rid), nv); }
+                        }
+                    }
+                }
+            }
+        }
+        acc.into_iter().collect()
+    }
+}
+
+/// Voie 2: Double suspension E^2 : E_2(S^{n0}) -> E_2(S^{n0+2}), exact Yoneda actions (a_0, alpha_1),
+/// and UASS E_3 propagation beyond Toda's bounds!
+pub fn run_odd_e3(p: u8, max_k: usize, max_s: usize, spheres: &[usize]) {
+    let t0 = Instant::now();
+    let pu = p as usize;
+    let max_deg = max_k + max_s + 2;
+    let mut alg = SteenrodAlg::new(p, max_deg);
+    let id_beta = alg.monos.iter().position(|m| m.0 == [0]).unwrap() as u32;
+    let id_p1 = alg.monos.iter().position(|m| m.0 == [1]).unwrap() as u32;
+    let toda_horizon: usize = match pu { 3 => 79, 5 => 197, 7 => 585, _ => 50 };
+
+    println!(
+        "=== Voie 2: Odd-Primary Double Suspension E^2, Yoneda (a_0, alpha_1) & E_3 Analysis (p={}, max_k={}, max_s={}) ===",
+        p, max_k, max_s
+    );
+
+    let mut ress: Vec<UpResFull> = Vec::new();
+    for &n0 in spheres {
+        let ts = Instant::now();
+        let r = resolve_sphere_up_full(&mut alg, n0, max_s, max_k);
+        let tot_g: usize = r.gens.iter().skip(1).map(|v| v.len()).sum();
+        println!("  [OK] Built full U_{}-resolution for S^{} ({} Ext gens, {:.2}s)", p, n0, tot_g, ts.elapsed().as_secs_f64());
+        ress.push(r);
+    }
+
+    // 1. Exact Yoneda actions a_0 = [beta] and alpha_1 = [P^1] on each sphere!
+    println!("\n=== 1. Exact Yoneda Actions (a_0 = x p, alpha_1) & Slope (p-2)/2 Structure ===");
+    for r in &ress {
+        // Index generators by (s, k) -> Vec<j>
+        let mut by_sk: BTreeMap<(usize, usize), Vec<u32>> = BTreeMap::new();
+        for s in 1..=max_s {
+            for (j, &t) in r.gens[s].iter().enumerate() {
+                let k = t - s - r.n0;
+                if k <= max_k {
+                    by_sk.entry((s, k)).or_default().push(j as u32);
+                }
+            }
+        }
+        let mut a0_edges = 0usize;
+        let mut a1_edges = 0usize;
+        let mut a0_map: HashMap<(usize, u32), Vec<(u32, u8)>> = HashMap::new();
+        let mut a1_map: HashMap<(usize, u32), Vec<(u32, u8)>> = HashMap::new();
+        for s in 1..max_s {
+            for (jy, img) in r.imgs[s + 1].iter().enumerate() {
+                for &((jx, mid), c) in img {
+                    if mid == id_beta {
+                        a0_edges += 1;
+                        a0_map.entry((s, jx)).or_default().push((jy as u32, c));
+                    } else if mid == id_p1 {
+                        a1_edges += 1;
+                        a1_map.entry((s, jx)).or_default().push((jy as u32, c));
+                    }
+                }
+            }
+        }
+        // Inspect beyond Toda horizon: count how many classes in k > toda_horizon are hit by a_0 or alpha_1!
+        let mut beyond_tot = 0usize;
+        let mut beyond_a0_src = 0usize;
+        let mut beyond_a1_src = 0usize;
+        let mut d2_pairs_beyond = 0usize;
+        for (&(s, k), gs) in &by_sk {
+            if k <= toda_horizon {
+                continue;
+            }
+            for &j in gs {
+                beyond_tot += 1;
+                if a0_map.contains_key(&(s, j)) { beyond_a0_src += 1; }
+                if a1_map.contains_key(&(s, j)) { beyond_a1_src += 1; }
+            }
+            // Check exact 1D-to-1D d_2 candidate pairs (s, k) -> (s+2, k-1)
+            if gs.len() == 1 && by_sk.get(&(s + 2, k - 1)).map_or(false, |v| v.len() == 1) {
+                d2_pairs_beyond += 1;
+            }
+        }
+        println!(
+            "  S^{:2} : total Yoneda edges a_0={}, alpha_1={} | beyond k>{}: {} classes ({} have a_0-mult, {} have alpha_1-mult, {} 1D->1D d_2 pairs)",
+            r.n0, a0_edges, a1_edges, toda_horizon, beyond_tot, beyond_a0_src, beyond_a1_src, d2_pairs_beyond
+        );
+
+        // Specifically for S^3: trace the exact Toda d_2 family propagation via a_0 and alpha_1!
+        if r.n0 == 3 {
+            // Seed: first known Toda d_2 on S^3 (k=62->61 at s=3->5 for p=5; k=18->17 at s=3->5 for p=3; k=118->117 at s=3->5 for p=7)
+            // More generally, detect every unique 1D class x in (s, k) with a_0-chain and alpha_1-chain!
+            let seed_opt: Option<(usize, usize)> = match pu {
+                3 => Some((3, 18)), // Toda 1966: pi_{20}(S^3)_(3) = 0, d_2(3,18) = (5,17)
+                5 => Some((3, 62)), // Toda 1966: pi_{64}(S^3)_(5) = 0, d_2(3,62) = (5,61)
+                7 => Some((3, 118)), // Toda 1966: d_2(3,118) = (5,117)
+                _ => None,
+            };
+            if let Some((ss0, sk0)) = seed_opt {
+                if let (Some(g_src), Some(g_tgt)) = (by_sk.get(&(ss0, sk0)), by_sk.get(&(ss0 + 2, sk0 - 1))) {
+                    if g_src.len() == 1 && g_tgt.len() == 1 {
+                        // Propagate d_2(x) = y along alpha_1 and a_0 (Leibniz: d_2(x*z) = d_2(x)*z since d_2(a_0)=d_2(alpha_1)=0!)
+                        let mut known_d2: BTreeMap<(usize, u32), (usize, u32)> = BTreeMap::new();
+                        let mut queue: Vec<(usize, u32, usize, u32)> = vec![(ss0, g_src[0], ss0 + 2, g_tgt[0])];
+                        known_d2.insert((ss0, g_src[0]), (ss0 + 2, g_tgt[0]));
+                        let mut qi = 0;
+                        while qi < queue.len() {
+                            let (sx, jx, sy, jy) = queue[qi];
+                            qi += 1;
+                            for mult_map in [&a0_map, &a1_map] {
+                                if let (Some(mx), Some(my)) = (mult_map.get(&(sx, jx)), mult_map.get(&(sy, jy))) {
+                                    if mx.len() == 1 && my.len() == 1 {
+                                        let (nx, ny) = (mx[0].0, my[0].0);
+                                        if !known_d2.contains_key(&(sx + 1, nx)) {
+                                            known_d2.insert((sx + 1, nx), (sy + 1, ny));
+                                            queue.push((sx + 1, nx, sy + 1, ny));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        let beyond_d2 = known_d2.keys().filter(|&&(s, j)| r.gens[s][j as usize] - s - 3 > toda_horizon).count();
+                        println!(
+                            "    [S^3 Yoneda-Leibniz d_2 cascade from Toda seed ({},{})->({},{})]: {} d_2 propagated ({} strictly beyond k>{})!",
+                            ss0, sk0, ss0 + 2, sk0 - 1, known_d2.len(), beyond_d2, toda_horizon
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Exact Double Suspension Chain Maps phi : F_*(S^{n+2}) -> Sigma^2 F_*(S^n) (verified d*phi == phi*d!)
+    //    Its dual phi^* : Ext(S^n) -> Ext(S^{n+2}) is the exact covariant double suspension E^2!
+    println!("\n=== 2. Exact Double Suspension Morphisms E^2 : E_2^{{UASS}}(S^n) -> E_2^{{UASS}}(S^{{n+2}}) ===");
+    for w in ress.windows(2) {
+        let (r_lo, r_hi) = (&w[0], &w[1]);
+        let shift = r_hi.n0 - r_lo.n0;
+        let ts = Instant::now();
+        // Lift phi : F_*(S^{n_hi}) -> F_*(S^{n_lo}) shifting internal degree by -shift!
+        // (Well-defined in U_p because excess <= n_lo implies excess <= n_hi, so every relation of F(S^{n_hi}) holds in F(S^{n_lo})!)
+        let mut phi: Vec<Vec<Vec<((u32, u32), u8)>>> = vec![vec![vec![((0, 0), 1)]]];
+        for s in 1..=max_s {
+            let mut layer = Vec::with_capacity(r_hi.gens[s].len());
+            for (j, &t_hi) in r_hi.gens[s].iter().enumerate() {
+                let t_lo = t_hi - shift;
+                // Compute phi_{s-1}(d_s^{hi}(g_j)) in F_{s-1}(r_lo) at degree t_lo
+                let mut rhs: BTreeMap<(u32, u32), u8> = BTreeMap::new();
+                for &((pj, pmid), pc) in &r_hi.imgs[s][j] {
+                    let prev_img = &phi[s - 1][pj as usize];
+                    for &((lj, lmid), lc) in prev_img {
+                        let m_lo = r_lo.gens[s - 1][lj as usize];
+                        for (rid, rc) in alg.mul_mono(pmid, lmid) {
+                            if alg.mono_exc[rid as usize] <= m_lo {
+                                let add = ((pc as usize * lc as usize) % pu * rc as usize) % pu;
+                                if add != 0 {
+                                    let cur = *rhs.get(&(lj, rid)).unwrap_or(&0) as usize;
+                                    let nv = ((cur + add) % pu) as u8;
+                                    if nv == 0 { rhs.remove(&(lj, rid)); } else { rhs.insert((lj, rid), nv); }
+                                }
+                            }
+                        }
+                    }
+                }
+                let rhs_vec: Vec<((u32, u32), u8)> = rhs.into_iter().collect();
+                let lifted = r_lo.lift_cycle(p, s - 1, t_lo, &rhs_vec);
+                assert_eq!(r_lo.apply_d(&mut alg, s, &lifted), rhs_vec, "phi (dual E^{}) chain map check failed!", shift);
+                layer.push(lifted);
+            }
+            phi.push(layer);
+        }
+        // Dual E^{shift} = phi^* : Ext(S^{n_lo}) -> Ext(S^{n_hi}):
+        // Generator (s, j_lo) of S^{n_lo} maps to sum_{j_hi} coeff((j_lo, 0) in phi[s][j_hi]) * (s, j_hi)!
+        let mut hit_lo: Vec<Vec<bool>> = (0..=max_s).map(|s| vec![false; r_lo.gens[s].len()]).collect();
+        for s in 1..=max_s {
+            for img in &phi[s] {
+                for &((lj, mid), _) in img {
+                    if mid == 0 {
+                        hit_lo[s][lj as usize] = true;
+                    }
+                }
+            }
+        }
+        let mut tot_src_beyond = 0usize;
+        let mut ker_beyond = 0usize;
+        let mut surv_beyond = 0usize;
+        for s in 1..=max_s {
+            for (j, &t_lo) in r_lo.gens[s].iter().enumerate() {
+                let k = t_lo - s - r_lo.n0;
+                if k <= toda_horizon || k > max_k {
+                    continue;
+                }
+                tot_src_beyond += 1;
+                if hit_lo[s][j] {
+                    surv_beyond += 1;
+                } else {
+                    ker_beyond += 1;
+                }
+            }
+        }
+        println!(
+            "  E^{} : S^{:2} -> S^{:2} lifted & VERIFIED (d*phi == phi*d, {:.2}s) | beyond k>{}: {} Ext gens -> {} survive E^{}, {} in ker(E^{})",
+            shift, r_lo.n0, r_hi.n0, ts.elapsed().as_secs_f64(), toda_horizon, tot_src_beyond, surv_beyond, shift, ker_beyond, shift
+        );
+    }
+
+    println!("\n[ODD-E3 VOIE 2 DONE in {:.2}s]", t0.elapsed().as_secs_f64());
+}
 /// beyond the Atlas horizon (k > 79 for p=3; k > 50 for p=5, 7)!
 pub fn run_minres(p: u8, max_k: usize, max_s: usize, spheres: &[usize]) {
     let t0 = Instant::now();

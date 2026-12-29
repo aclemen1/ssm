@@ -11,6 +11,7 @@ import EffectiveHomology.SimplicialCert
 import EffectiveHomology.ExtraSpaces
 import EffectiveHomology.LambdaCert
 import EffectiveHomology.OddLambdaCert
+import EffectiveHomology.HInftyMonad
 import EffectiveHomology.Certificates.EndToEndS2
 import EffectiveHomology.Certificates.EndToEndS3
 import EffectiveHomology.Certificates.EndToEndS4

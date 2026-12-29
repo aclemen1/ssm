@@ -18,7 +18,9 @@ use std::time::Instant;
 mod massey_ext;
 mod minres_p3;
 mod odd_lambda;
+mod steenrod_ext;
 mod tau2_inspect;
+mod unstable_d2;
 
 const MAX_LEN: usize = 20;
 
@@ -1868,6 +1870,25 @@ fn main() {
         }
         Some("tau2-inspect") => {
             tau2_inspect::run_tau2_inspect();
+        }
+        Some("steenrod-d2") => {
+            let max_stem: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(32);
+            let max_s: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(8);
+            steenrod_ext::run_steenrod_d2(max_stem, max_s);
+        }
+        Some("unstable-d2") => {
+            unstable_d2::run_unstable_d2();
+        }
+        Some("odd-e3") => {
+            let p: u8 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(5);
+            let max_k: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(240);
+            let max_s: usize = args.get(4).and_then(|s| s.parse().ok()).unwrap_or(37);
+            let spheres: Vec<usize> = args
+                .get(5)
+                .map(|s| s.split(',').filter_map(|x| x.parse::<usize>().ok()).collect())
+                .filter(|v: &Vec<usize>| !v.is_empty())
+                .unwrap_or_else(|| vec![3, 5, 7]);
+            minres_p3::run_odd_e3(p, max_k, max_s, &spheres);
         }
         _ => {
             eprintln!("Usage:");
