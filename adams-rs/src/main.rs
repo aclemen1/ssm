@@ -17,6 +17,7 @@ use std::time::Instant;
 
 mod massey_ext;
 mod minres_p3;
+mod monad_campaign;
 mod odd_lambda;
 mod steenrod_ext;
 mod tau2_inspect;
@@ -1892,6 +1893,9 @@ fn main() {
         }
         Some("prove-beyond-toda") => {
             minres_p3::run_prove_beyond_toda();
+        }
+        Some("campaign") => {
+            monad_campaign::run_campaign(num_threads);
         }
         _ => {
             eprintln!("Usage:");

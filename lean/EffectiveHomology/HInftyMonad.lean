@@ -21,6 +21,8 @@ inductive DiffProvenance where
   | leibnizProduct (lhs rhs : DiffProvenance)
   | ehpSuspension (fromSphere toSphere : Nat) (inner : DiffProvenance)
   | ehpHopfLift (lowSphere highSphere : Nat) (inner : DiffProvenance)
+  | pureSparsityM0 (prime stem sStab : Nat)
+  | liuleviciusEInfty (prime sphere stem sU s0 nStab sStab : Nat)
   deriving Repr, DecidableEq
 
 /-- Compteur de cout pour les calculs H_infty / Steenrod / Kunneth. -/
@@ -144,8 +146,8 @@ def hopfLiftStep {α β : Type} (lowS highS : Nat) (m : HInftyEffM α) (liftFn :
     let wrapped := m.run.val.trace.map (DiffProvenance.ehpHopfLift lowS highS)
     ⟨⟨⟨liftFn x, wrapped, ⟨0, 0⟩⟩, Calculation.bot, OracleCost.zero⟩⟩
 
-/-- Tout calcul `HInftyEffM` dont toutes les composantes viennent de `kahnBrunerStep`
-    (sans aucune graine geometrique) preserve l'invariant "0 graine geometrique". -/
+/-- Tout calcul `HInftyEffM` dont toutes les composantes viennent de `kahnBrunerStep`,
+    `uassPureSparsityStep` ou `uassLiuleviciusStep` preserve l'invariant structurel. -/
 def isAbInitio : DiffProvenance → Bool
   | .trivialZero => true
   | .weightObstruction _ _ _ => true
@@ -154,6 +156,53 @@ def isAbInitio : DiffProvenance → Bool
   | .leibnizProduct a b => isAbInitio a && isAbInitio b
   | .ehpSuspension _ _ inner => isAbInitio inner
   | .ehpHopfLift _ _ inner => isAbInitio inner
+  | .pureSparsityM0 _ _ _ => true
+  | .liuleviciusEInfty _ _ _ _ _ _ _ => false
+
+/-- Borne de stabilisation M_0(p) formulee directement comme element du monoide `Calculation` d'EffM :
+    β(k) = max k (floor((k+1)/(2p-3)) + 2) (pour p impair >= 3). -/
+def m0StabCalc (p : Nat) : Calculation :=
+  { α := fun n => n
+    β := fun k => max k ((k + 1) / (2 * p - 3) + 2)
+    α_infl := fun _ => Nat.le_refl _
+    α_mono := fun h => h
+    β_infl := fun k => Nat.le_max_left k _
+    β_mono := fun hab =>
+      max_le_max hab
+        (Nat.add_le_add_right (Nat.div_le_div_right (Nat.add_le_add_right hab 1)) 2) }
+
+/-- Etape monadique `UassEffM` : certification par parcimonie pure dans la troncature M_0(p).
+    Enveloppe la borne `m0StabCalc p` dans la couche `EffM` et la trace `pureSparsityM0` dans `HInftyEffM`. -/
+def uassPureSparsityStep {α : Type} (p stem sStab ops : Nat) (val : α) : HInftyEffM α :=
+  ⟨⟨⟨val, [DiffProvenance.pureSparsityM0 p stem sStab], ⟨0, ops⟩⟩,
+    m0StabCalc p, OracleCost.zero⟩⟩
+
+/-- Etape monadique `UassEffM` : certification au-dela de Toda par morphisme de stabilisation
+    E^infty = phi^* (avec `lifts` releves d*phi = phi*d verifies par assertion). -/
+def uassLiuleviciusStep {α : Type}
+    (p sphere stem sU s0 nStab sStab lifts ops : Nat) (val : α) : HInftyEffM α :=
+  ⟨⟨⟨val, [DiffProvenance.liuleviciusEInfty p sphere stem sU s0 nStab sStab], ⟨lifts, ops⟩⟩,
+    m0StabCalc p, OracleCost.zero⟩⟩
+
+/-- La borne `m0StabCalc p` domine toujours la filtration de stabilisation s_stab(p, k). -/
+theorem m0StabCalc_dominates (p k : Nat) :
+    (k + 1) / (2 * p - 3) + 2 ≤ (m0StabCalc p).β k :=
+  Nat.le_max_right k _
+
+/-- Composer deux etapes `HInftyEffM` compose leurs bornes `Calculation` (non commutativement)
+    et additionne leurs compteurs de releves de chaines / Kunneth. -/
+theorem HInftyEffM.bind_lifts {α β : Type} (m : HInftyEffM α) (f : α → HInftyEffM β) :
+    (HInftyEffM.bind m f).run.val.hcost.kunnethLifts =
+    m.run.val.hcost.kunnethLifts + (f m.run.val.val).run.val.hcost.kunnethLifts := by
+  cases m with
+  | mk rm =>
+    cases rm with
+    | mk pm σm om =>
+      cases h : f pm.val with
+      | mk rf =>
+        cases rf with
+        | mk pf σf of_ =>
+          simp [HInftyEffM.bind, EffM.bind, EffM.pure, h, HInftyCost.add]
 
 theorem abInitio_preserved_by_bind {α β : Type} (m : HInftyEffM α) (f : α → HInftyEffM β)
     (hm : m.run.val.trace.all isAbInitio = true)

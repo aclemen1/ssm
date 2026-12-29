@@ -89,11 +89,11 @@ impl ApMono {
 /// Precomputed Steenrod algebra A_p up to max_deg:
 ///   - All admissible monomials indexed by compact u32 ID, sorted by (deg, excess, mono)
 ///   - Exact Adem multiplication cache for generator * mono -> sparse linear combination of IDs!
-struct SteenrodAlg {
-    p: u8,
+pub(crate) struct SteenrodAlg {
+    pub(crate) p: u8,
     max_deg: usize,
     monos: Vec<ApMono>,
-    mono_exc: Vec<usize>,
+    pub(crate) mono_exc: Vec<usize>,
     by_deg: Vec<Vec<u32>>,
     mono_to_id: HashMap<ApMono, u32>,
     /// Precomputed left multiplication by a single generator (0=beta, a=P^a) on mono ID!
@@ -104,7 +104,7 @@ struct SteenrodAlg {
 }
 
 impl SteenrodAlg {
-    fn new(p: u8, max_deg: usize) -> Self {
+    pub(crate) fn new(p: u8, max_deg: usize) -> Self {
         let pu = p as usize;
         let q = 2 * (pu - 1);
         let mut by_deg_raw: Vec<Vec<ApMono>> = vec![Vec::new(); max_deg + 1];
@@ -304,7 +304,7 @@ impl SteenrodAlg {
     }
 
     /// Multiply two admissible monomials op_id * target_id in A_p (cached recursively by leading op!).
-    fn mul_mono(&mut self, op_id: u32, target_id: u32) -> Vec<(u32, u8)> {
+    pub(crate) fn mul_mono(&mut self, op_id: u32, target_id: u32) -> Vec<(u32, u8)> {
         if op_id == 0 {
             return vec![(target_id, 1)];
         }
@@ -371,7 +371,7 @@ fn reduce_against_pivots(
 
 /// Compute minimal resolution of Sigma^{n0} F_p in U_p for odd sphere S^{n0} (n0 = 2n+1),
 /// returning E_2^{s, n0+k} dimensions for 1 <= s <= max_s, 0 <= k <= max_k!
-fn resolve_sphere_up(
+pub(crate) fn resolve_sphere_up(
     alg: &mut SteenrodAlg,
     n0: usize,
     max_s: usize,
@@ -554,12 +554,12 @@ fn resolve_sphere_up(
 
 /// Full minimal U_p-resolution data for an odd sphere S^{n0}, keeping generators, differentials,
 /// and exact boundary preimage solvers so we can lift double suspensions E^2 and Yoneda products!
-struct UpResFull {
-    n0: usize,
-    gens: Vec<Vec<usize>>,
-    imgs: Vec<Vec<Vec<((u32, u32), u8)>>>,
+pub(crate) struct UpResFull {
+    pub(crate) n0: usize,
+    pub(crate) gens: Vec<Vec<usize>>,
+    pub(crate) imgs: Vec<Vec<Vec<((u32, u32), u8)>>>,
     /// piv_im[(s, t)] maps pivot_key=(prev_j, mid) -> (reduced_col_in_F_{s-1}, preimage_in_F_s)
-    piv_im: HashMap<(usize, usize), HashMap<(u32, u32), (Vec<((u32, u32), u8)>, Vec<((u32, u32), u8)>)>>,
+    pub(crate) piv_im: HashMap<(usize, usize), HashMap<(u32, u32), (Vec<((u32, u32), u8)>, Vec<((u32, u32), u8)>)>>,
 }
 
 /// Sparse linear combination of F_s elements mod p.
@@ -590,7 +590,7 @@ fn add_sparse_fp(
 }
 
 /// Build full U_p minimal resolution with stored exact preimage solvers.
-fn resolve_sphere_up_full(
+pub(crate) fn resolve_sphere_up_full(
     alg: &mut SteenrodAlg,
     n0: usize,
     max_s: usize,
@@ -769,7 +769,7 @@ fn resolve_sphere_up_full(
 }
 
 impl UpResFull {
-    fn lift_cycle(&self, p: u8, s_tgt: usize, t: usize, cyc: &[((u32, u32), u8)]) -> Vec<((u32, u32), u8)> {
+    pub(crate) fn lift_cycle(&self, p: u8, s_tgt: usize, t: usize, cyc: &[((u32, u32), u8)]) -> Vec<((u32, u32), u8)> {
         if cyc.is_empty() {
             return Vec::new();
         }
@@ -788,7 +788,7 @@ impl UpResFull {
         pre.into_iter().collect()
     }
 
-    fn apply_d(&self, alg: &mut SteenrodAlg, s: usize, el: &[((u32, u32), u8)]) -> Vec<((u32, u32), u8)> {
+    pub(crate) fn apply_d(&self, alg: &mut SteenrodAlg, s: usize, el: &[((u32, u32), u8)]) -> Vec<((u32, u32), u8)> {
         if s == 0 {
             return Vec::new();
         }
