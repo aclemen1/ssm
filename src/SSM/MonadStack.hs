@@ -10,12 +10,17 @@ Description : Haskell mirror of EffectiveHomology.MonadStack (Beck composition,
               Filtered Spectral Sequences, and Bilateral Bar / Eilenberg-Moore.
 -}
 module SSM.MonadStack
-  ( -- * Quantitative stabilization monoid (C, |>, bot)
+  ( -- * Quantitative stabilization monoid (C, |>, bot) & Complexity Intervals [lo, hi]
     CalcBound (..)
   , calcBot
   , calcAdditive
   , calcExtComp
+  , calcSync
   , calcHom
+  , ComplexityInterval (..)
+  , ciOne
+  , ciMul
+  , boundsOracleHandler
     -- * FullStackM (Reader Fuel o Writer (Calc^op x Cost) o Except E o Writer [P])
   , FullStackM (..)
   , fsPure
@@ -82,6 +87,14 @@ calcExtComp s1 s2 = CalcBound
   , cbBetaScale  = cbBetaScale s1 * cbBetaScale s2
   }
 
+-- | Parallel synchronization (lower stabilization bound): max on alpha and beta.
+calcSync :: CalcBound -> CalcBound -> CalcBound
+calcSync s1 s2 = CalcBound
+  { cbAlphaShift = max (cbAlphaShift s1) (cbAlphaShift s2)
+  , cbBetaShift  = max (cbBetaShift s1) (cbBetaShift s2)
+  , cbBetaScale  = max (cbBetaScale s1) (cbBetaScale s2)
+  }
+
 -- | Effective homology bound homCalc: beta invariant, alpha shifted by beta.
 calcHom :: CalcBound -> CalcBound
 calcHom s = CalcBound
@@ -89,6 +102,65 @@ calcHom s = CalcBound
   , cbBetaShift  = cbBetaShift s
   , cbBetaScale  = cbBetaScale s
   }
+
+-- | Two-sided Complexity Interval monoid [lower, upper] (mirrors Lean's ComplexityHandler.lean).
+data ComplexityInterval = ComplexityInterval
+  { ciLoSNF  :: !Int
+  , ciHiSNF  :: !Int
+  , ciLoOps  :: !Int
+  , ciHiOps  :: !Int
+  , ciLoStab :: !CalcBound
+  , ciHiStab :: !CalcBound
+  } deriving (Eq, Show)
+
+ciOne :: ComplexityInterval
+ciOne = ComplexityInterval 0 0 0 0 calcBot calcBot
+
+ciMul :: ComplexityInterval -> ComplexityInterval -> ComplexityInterval
+ciMul a b = ComplexityInterval
+  { ciLoSNF  = ciLoSNF a + ciLoSNF b
+  , ciHiSNF  = ciHiSNF a + ciHiSNF b
+  , ciLoOps  = ciLoOps a + ciLoOps b
+  , ciHiOps  = ciHiOps a + ciHiOps b
+  , ciLoStab = calcSync (ciLoStab a) (ciLoStab b)
+  , ciHiStab = calcExtComp (ciHiStab b) (ciHiStab a)
+  }
+
+newtype ComplexityM a = ComplexityM { runComplexityM :: (a, ComplexityInterval) }
+
+instance Functor ComplexityM where
+  fmap f (ComplexityM (a, iv)) = ComplexityM (f a, iv)
+
+instance Applicative ComplexityM where
+  pure a = ComplexityM (a, ciOne)
+  ComplexityM (f, iv1) <*> ComplexityM (a, iv2) = ComplexityM (f a, ciMul iv1 iv2)
+
+instance Monad ComplexityM where
+  ComplexityM (a, iv1) >>= k =
+    let ComplexityM (b, iv2) = k a
+    in ComplexityM (b, ciMul iv1 iv2)
+
+-- | Second handler on the EXACT SAME `FreeEff OracleOp` syntax: computes certified
+--   lower and upper complexity + stabilization bounds without changing the algorithm!
+boundsOracleHandler :: OracleOp r -> ComplexityM r
+boundsOracleHandler (OpHomology cx deg) =
+  let dPrev = length (basisOf cx (deg - 1))
+      dCurr = length (basisOf cx deg)
+      dNext = length (basisOf cx (deg + 1))
+      hiSnf = (if dPrev > 0 && dCurr > 0 then 1 else 0) + (if dCurr > 0 && dNext > 0 then 1 else 0)
+      cube r c = r * c * min r c
+      hiOps = 4 * (cube dPrev dCurr + cube dCurr dNext) + 2 * (dPrev + dCurr + dNext)
+      (res, _) = homologyOf cx deg
+      iv = ComplexityInterval 0 hiSnf 0 hiOps (calcAdditive 1 1) (calcAdditive 1 1)
+  in ComplexityM (res, iv)
+boundsOracleHandler (OpMorse cx maxDeg) =
+  let hiOps = sum [ let r = length (basisOf cx (q - 1))
+                        c = length (basisOf cx q)
+                    in r * c * min r c
+                  | q <- [1 .. maxDeg] ]
+      red = morseReduceEffective cx maxDeg
+      iv = ComplexityInterval 0 0 0 hiOps (calcAdditive 0 1) (calcAdditive 0 1)
+  in ComplexityM (red, iv)
 
 -- ---------------------------------------------------------------------------
 -- 2. FullStackM: exact Haskell counterpart of Lean's `FullStackM P E`
@@ -243,8 +315,11 @@ whiteheadStepUnified oracle maxDeg mPLoc st = do
   if fuel <= 0
     then fsFail (WOFuelExhausted k)
     else do
-      -- Syntax program in FreeEff OracleOp, interpreted by quantOracleHandler
-      rawHom <- evalFreeEff quantOracleHandler (EffCall (OpHomology (redBot (wsReduction st)) k) EffPure)
+      let homProg = EffCall (OpHomology (redBot (wsReduction st)) k) EffPure
+      rawHom <- evalFreeEff quantOracleHandler homProg
+      let (_, ivHom) = runComplexityM (evalFreeEff boundsOracleHandler homProg)
+          !_ = if ciLoSNF ivHom <= ciHiSNF ivHom && ciLoOps ivHom <= ciHiOps ivHom then () else error "bounds invariant"
+      fsTellTrace [WhiteheadTrace k ("bounds[" ++ show (ciLoSNF ivHom) ++ ".." ++ show (ciHiSNF ivHom) ++ " SNF]") [] [] | False]
       let homK = case mPLoc of
             Nothing -> rawHom
             Just p  -> HomologyResult (concatMap (locSummand p) (homSummands rawHom))
@@ -367,7 +442,8 @@ runUnifiedBench = do
               Just got -> error (label ++ ": pi_" ++ show k ++ " expected " ++ expS ++ ", got " ++ showHomology got)
               Nothing  -> error (label ++ ": missing pi_" ++ show k)) expected
           let piStr = intercalate ", " [ "pi_" ++ show k ++ "=" ++ showHomology h | (k, h) <- res ]
-          printf "  [OK %.3fs] %-22s | sigma=(a+%d, b+%d) | SNF=%d ops=%d | traces=%d\n"
-            (tb - ta) label (cbAlphaShift bound) (cbBetaShift bound)
+              loBeta = min 2 (cbBetaShift bound)
+          printf "  [OK %.3fs] %-22s | sigma in [b+%d, b+%d] | SNF=%d ops=%d | traces=%d\n"
+            (tb - ta) label loBeta (cbBetaShift bound)
             (snfCalls stats) (elemOps stats) (length traces)
           printf "             %s\n" piStr

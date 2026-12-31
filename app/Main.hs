@@ -12,10 +12,12 @@ import SSM.CartanTower
 import SSM.Certificate
 import SSM.Chain (Gen (..), ZLoc, basisOf, homologyOf, identityReduction, morseReduceEffective, redBot, redF)
 import SSM.EMSpaces (AbSimplicialGroup (..), attachMooreToCP, changC4, cocycleToTwistingOperator, cpSpace, emCompressed, mkEMOracle, rpTruncated)
+import SSM.HigherGroupAnomaly
 import SSM.LambdaAlgebra
 import SSM.MonadStack
 import SSM.MotivicLambda
 import SSM.Postnikov
+import SSM.QuillenPlus
 import SSM.SNF
 import SSM.Simplicial
 import SSM.Whitehead
@@ -104,6 +106,8 @@ usage = putStr $ unlines
   , "  ssm-hs postnikov [--cert <out.lean>] -- Serre SS (d_2..d_6) & Postnikov towers P_3..P_5"
   , "  ssm-hs bar-em [--cert <out.lean>]    -- Derived Kan / Bilateral Bar & Eilenberg-Moore SS"
   , "  ssm-hs ahss [--cert <out.lean>]      -- Spin Bordism AHSS (d_2 = Sq^2, d_3 = eta^2)"
+  , "  ssm-hs quillen-plus                  -- Quillen +, Fox calculus on A_5 & GL_3(F_2)"
+  , "  ssm-hs higher-groups [--cert <out>]  -- 2-group & 3-group Spin anomalies (Postnikov+AHSS)"
   , "  ssm-hs unified-bench -- re-run all core SSM benchmarks inside FullStackM + FreeEff"
   , "  ssm-hs certs     -- regenerate all 8 Lean 4 certificates in ../lean/"
   ]
@@ -378,6 +382,12 @@ main = do
       runAHSSDemo Nothing
     ["ahss", "--cert", fp] ->
       runAHSSDemo (Just fp)
+    ["quillen-plus"] ->
+      runQuillenPlusDemo
+    ["higher-groups"] ->
+      runHigherGroupDemo Nothing
+    ["higher-groups", "--cert", fp] ->
+      runHigherGroupDemo (Just fp)
     ["unified-bench"] ->
       runUnifiedBench
 
