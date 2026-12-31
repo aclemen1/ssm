@@ -27,6 +27,7 @@ import EffectiveHomology.MonadStack
 import EffectiveHomology.ComplexityHandler
 import EffectiveHomology.ProofProseHandler
 import EffectiveHomology.SpecSeqDSL
+import EffectiveHomology.SpecSeqCoreTT
 import EffectiveHomology.ProMittagLeffler
 import EffectiveHomology.ProofMiningBridge
 import EffectiveHomology.UniversalDiscoveries

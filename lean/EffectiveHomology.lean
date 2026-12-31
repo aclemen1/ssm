@@ -30,6 +30,7 @@ import EffectiveHomology.UniversalCore
 import EffectiveHomology.DialCore
 import EffectiveHomology.CoreTT
 import EffectiveHomology.SpecSeqDSL
+import EffectiveHomology.SpecSeqCoreTT
 import EffectiveHomology.UniversalDiscoveries
 import EffectiveHomology.ThesisBridge
 import EffectiveHomology.Certificates.CertUniversalInstances
