@@ -284,12 +284,109 @@ pub mod persistence {
     }
 }
 
+/// Layer III (Certified Literate Mathematics): On-the-Fly Proof Authoring Handler (`h_prose`).
+pub mod prose {
+    /// A single structured mathematical proof step emitted during execution.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct ProofStep {
+        pub title: String,
+        pub claim: String,
+        pub justification: String,
+        pub witness_tag: String,
+    }
+
+    /// A proof document accumulated in the free monoid `(Vec<ProofStep>, append, empty)`.
+    #[derive(Clone, Debug, Default, PartialEq, Eq)]
+    pub struct ProofDoc {
+        pub steps: Vec<ProofStep>,
+    }
+
+    impl ProofDoc {
+        pub fn empty() -> Self {
+            Self { steps: Vec::new() }
+        }
+
+        pub fn singleton(step: ProofStep) -> Self {
+            Self { steps: vec![step] }
+        }
+
+        pub fn append(mut self, mut other: Self) -> Self {
+            self.steps.append(&mut other.steps);
+            self
+        }
+
+        /// Witness tag sequence (matched 1-to-1 with `h_cert` by Theorem `certified_prose_sync`).
+        pub fn witness_tags(&self) -> Vec<&str> {
+            self.steps.iter().map(|s| s.witness_tag.as_str()).collect()
+        }
+
+        /// Render the accumulated steps as a publication-ready LaTeX proposition + proof.
+        pub fn render_latex(&self, title: &str, statement: &str, conclusion: &str) -> String {
+            let mut out = String::new();
+            out.push_str("% Auto-generated on the fly by computable_cores::prose (h_prose)\n");
+            out.push_str(&format!("\\begin{{proposition}}[{}]\n{}\n\\end{{proposition}}\n", title, statement));
+            out.push_str("\\begin{proof}\n\\begin{enumerate}\n");
+            for st in &self.steps {
+                let tag = st.witness_tag.replace('_', "\\_");
+                out.push_str(&format!(
+                    "  \\item \\textbf{{{}}} (\\texttt{{{}}}): {} \\emph{{{}}}\n",
+                    st.title, tag, st.claim, st.justification
+                ));
+            }
+            out.push_str("\\end{enumerate}\n");
+            out.push_str(conclusion);
+            out.push_str("\n\\end{proof}\n");
+            out
+        }
+    }
+
+    /// On-the-fly proof-writing monad `ProseM<T> = T x ProofDoc`.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct Prosed<T> {
+        pub value: T,
+        pub doc: ProofDoc,
+    }
+
+    impl<T> Prosed<T> {
+        pub fn pure(value: T) -> Self {
+            Self { value, doc: ProofDoc::empty() }
+        }
+
+        pub fn step(
+            value: T,
+            title: impl Into<String>,
+            claim: impl Into<String>,
+            justification: impl Into<String>,
+            witness_tag: impl Into<String>,
+        ) -> Self {
+            Self {
+                value,
+                doc: ProofDoc::singleton(ProofStep {
+                    title: title.into(),
+                    claim: claim.into(),
+                    justification: justification.into(),
+                    witness_tag: witness_tag.into(),
+                }),
+            }
+        }
+
+        pub fn and_then<U, F>(self, f: F) -> Prosed<U>
+        where
+            F: FnOnce(T) -> Prosed<U>,
+        {
+            let next = f(self.value);
+            Prosed { value: next.value, doc: self.doc.append(next.doc) }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::dialectica::{AffineLens, CalcBound};
     use super::envelope::{ComplexityBracket, CoreCost, Stabilized};
     use super::mckinsey::{mckinsey_decide, Decision};
     use super::persistence::{exact_dialectica_witness, ses_extension_witness, BarcodeInterval};
+    use super::prose::Prosed;
 
     #[test]
     fn test_non_commutative_monoid_and_perp_duality() {
@@ -349,5 +446,31 @@ mod tests {
         let wc = exact_dialectica_witness(&bar_c);
         let wb = ses_extension_witness(wa, wc);
         assert_eq!(wb.beta_shift, 2);
+    }
+
+    #[test]
+    fn test_certified_literate_prose_sync() {
+        let p = Prosed::step(
+            8usize,
+            "Cartan bar suspension",
+            "Suspending $E(7)\\otimes P(8)$ produces the lowest even factor $P(8)\\otimes E(9)$.",
+            "Cartan Exposé 11.",
+            "cartan_d0_8",
+        )
+        .and_then(|d0| {
+            let deg_z9 = 3 * d0;
+            Prosed::step(
+                deg_z9,
+                "First higher torsion",
+                format!("Hence $\\mathbb{{Z}}/9$ first appears at exact degree ${deg_z9} = 3 \\cdot {d0}$."),
+                "By Theorem conj_transverse_proved.",
+                "first_z9_24",
+            )
+        });
+        assert_eq!(p.value, 24);
+        assert_eq!(p.doc.witness_tags(), vec!["cartan_d0_8", "first_z9_24"]);
+        let tex = p.doc.render_latex("Test", "Statement.", "Done.");
+        assert!(tex.contains("\\begin{proof}"));
+        assert!(tex.contains("cartan\\_d0\\_8"));
     }
 }

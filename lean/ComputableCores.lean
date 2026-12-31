@@ -23,6 +23,7 @@ import EffectiveHomology.RelativeMonad
 import EffectiveHomology.UniversalCore
 import EffectiveHomology.MonadStack
 import EffectiveHomology.ComplexityHandler
+import EffectiveHomology.ProofProseHandler
 import EffectiveHomology.ProMittagLeffler
 import EffectiveHomology.ProofMiningBridge
 import EffectiveHomology.UniversalDiscoveries

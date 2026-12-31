@@ -51,8 +51,16 @@ module ComputableCores
   , CostM (..)
   , BracketM (..)
   , PureM (..)
+  , ProofStep (..)
+  , ProofDoc
+  , ProseM (..)
+  , proseStep
+  , renderLatexProof
+  , renderMarkdownProof
   , HandlerTriple (..)
   , runWithAllHandlers
+  , HandlerQuad (..)
+  , runWithQuadHandlers
     -- * Cross-domain primitives: Quantitative McKinsey & TDA Persistence Barcodes
   , McKinseyDecision (..)
   , mckinseyDecide
@@ -190,8 +198,7 @@ sisProjTo sys j k x
 -- | Universal non-abelian Pro_C Mittag-Leffler verifier.
 checkSetMLCalc :: Eq a => SetInverseSystem a -> Calc -> Int -> Bool
 checkSetMLCalc sys sig maxStage = and
-  [ let k   = calcBeta sig j
-        imK = nub [ sisProjTo sys j k x | x <- sisObj sys k ]
+  [ let imK = nub [ sisProjTo sys j k x | x <- sisObj sys k ]
         imM = nub [ sisProjTo sys j m x | x <- sisObj sys m ]
     in length imK == length imM && all (`elem` imM) imK
   | j <- [0 .. maxStage]
@@ -318,6 +325,100 @@ runWithAllHandlers ht prog =
       sameRes          = (aPure == aCost) && (aPure == aBrk)
       inBracket        = ubLoSteps bracket <= ucSteps cost && ucSteps cost <= ubHiSteps bracket
   in (aPure, cost, bracket, sameRes && inBracket)
+
+-- ---------------------------------------------------------------------------
+-- 3b. On-the-Fly Proof Authoring Handler (h_prose / Certified Literate Math)
+-- ---------------------------------------------------------------------------
+
+-- | One structured step of a mathematical proof emitted on the fly by `h_prose`.
+data ProofStep = ProofStep
+  { psTitle         :: !String
+  , psClaim         :: !String
+  , psJustification :: !String
+  , psWitnessTag    :: !String
+  } deriving (Eq, Show)
+
+type ProofDoc = [ProofStep]
+
+newtype ProseM a = ProseM { runProseM :: (a, ProofDoc) }
+
+instance Functor ProseM where
+  fmap f (ProseM (a, doc)) = ProseM (f a, doc)
+
+instance Applicative ProseM where
+  pure a = ProseM (a, [])
+  ProseM (f, d1) <*> ProseM (a, d2) = ProseM (f a, d1 ++ d2)
+
+instance Monad ProseM where
+  ProseM (a, d1) >>= k =
+    let ProseM (b, d2) = k a
+    in ProseM (b, d1 ++ d2)
+
+-- | Emit a single narrated proof step alongside its computed return value.
+proseStep :: String -> String -> String -> String -> a -> ProseM a
+proseStep title claim just tag val =
+  ProseM (val, [ProofStep title claim just tag])
+
+-- | Quadruple of plug-and-play handlers on the SAME `FreeEff op a` program:
+--   `h_pure`, `h_cost`, `h_bracket`, and `h_prose` (on-the-fly LaTeX proof writer).
+data HandlerQuad op = HandlerQuad
+  { hqPure    :: forall r. op r -> PureM r
+  , hqCost    :: forall r. op r -> CostM r
+  , hqBracket :: forall r. op r -> BracketM r
+  , hqProse   :: forall r. op r -> ProseM r
+  }
+
+-- | Run all four handlers on the SAME syntax tree and certify:
+--   (1) exact value agreement across pure, cost, bracket, and prose handlers;
+--   (2) actual step cost inside the analytical `[lo, hi]` complexity bracket.
+runWithQuadHandlers
+  :: Eq a
+  => HandlerQuad op
+  -> FreeEff op a
+  -> (a, UniversalCost, UniversalBracket, ProofDoc, Bool)
+runWithQuadHandlers hq prog =
+  let aPure            = runPureM (evalFreeEff (hqPure hq) prog)
+      (aCost, cost)    = runCostM (evalFreeEff (hqCost hq) prog)
+      (aBrk,  bracket) = runBracketM (evalFreeEff (hqBracket hq) prog)
+      (aProse, doc)    = runProseM (evalFreeEff (hqProse hq) prog)
+      sameRes          = (aPure == aCost) && (aPure == aBrk) && (aPure == aProse)
+      inBracket        = ubLoSteps bracket <= ucSteps cost && ucSteps cost <= ubHiSteps bracket
+  in (aPure, cost, bracket, doc, sameRes && inBracket)
+
+-- | Render a `ProofDoc` emitted by `h_prose` into a publication-ready LaTeX
+--   proposition + proof block (can be `\input` directly into a paper!).
+renderLatexProof :: String -> String -> ProofDoc -> String -> String
+renderLatexProof propTitle statement steps conclusion = unlines $
+  [ "% Auto-generated on the fly by ComputableCores.h_prose (zero manual editing)"
+  , "\\begin{proposition}[" ++ propTitle ++ "]"
+  , statement
+  , "\\end{proposition}"
+  , "\\begin{proof}"
+  , "\\begin{enumerate}"
+  ]
+  ++ concatMap renderStep steps
+  ++ [ "\\end{enumerate}"
+     , conclusion
+     , "\\end{proof}"
+     ]
+  where
+    renderStep st =
+      [ "  \\item \\textbf{" ++ psTitle st ++ "} (\\texttt{" ++ escapeTag (psWitnessTag st) ++ "}): "
+        ++ psClaim st ++ " \\emph{" ++ psJustification st ++ "}"
+      ]
+    escapeTag = concatMap (\c -> if c == '_' then "\\_" else [c])
+
+-- | Render a `ProofDoc` into clean Markdown.
+renderMarkdownProof :: String -> String -> ProofDoc -> String -> String
+renderMarkdownProof propTitle statement steps conclusion = unlines $
+  [ "**Proposition (" ++ propTitle ++ ").** " ++ statement
+  , ""
+  , "*Proof (generated on the fly by `h_prose`):*"
+  ]
+  ++ zipWith (\i st -> show (i :: Int) ++ ". **" ++ psTitle st ++ "** (`"
+                       ++ psWitnessTag st ++ "`): " ++ psClaim st
+                       ++ " *" ++ psJustification st ++ "*") [1..] steps
+  ++ [ "", conclusion ]
 
 -- ---------------------------------------------------------------------------
 -- 4. Quantitative McKinsey Decision Engine & TDA Persistence Barcode Witness

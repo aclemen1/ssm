@@ -12,6 +12,7 @@ import SSM.CartanTower
 import SSM.Certificate
 import SSM.Chain (Gen (..), ZLoc, basisOf, homologyOf, identityReduction, morseReduceEffective, redBot, redF)
 import SSM.EMSpaces (AbSimplicialGroup (..), attachMooreToCP, changC4, cocycleToTwistingOperator, cpSpace, emCompressed, mkEMOracle, rpTruncated)
+import SSM.GemmEff
 import SSM.HigherGroupAnomaly
 import SSM.LambdaAlgebra
 import SSM.MonadStack
@@ -411,6 +412,8 @@ main = do
       runStillmanAndMcKinsey Nothing
     ["stillman-mckinsey", "--cert", fp] ->
       runStillmanAndMcKinsey (Just fp)
+    ["gemm-prose"] ->
+      runGemmProseSuite
     ["thesis-bridge"] -> do
       putStrLn "======================================================================"
       putStrLn "BRIDGE TO ALAIN CLEMENT'S 2002 PHD THESIS (Appendix C & Odd Primes)"

@@ -24,6 +24,7 @@ import EffectiveHomology.RelativeMonad
 import EffectiveHomology.QuillenKTheory
 import EffectiveHomology.OperadicHTT
 import EffectiveHomology.ComplexityHandler
+import EffectiveHomology.ProofProseHandler
 import EffectiveHomology.EilenbergZilber
 import EffectiveHomology.UniversalCore
 import EffectiveHomology.UniversalDiscoveries
