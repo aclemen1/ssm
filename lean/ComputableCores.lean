@@ -22,6 +22,7 @@ import EffectiveHomology.Calculation
 import EffectiveHomology.RelativeMonad
 import EffectiveHomology.UniversalCore
 import EffectiveHomology.DialCore
+import EffectiveHomology.CoreTT
 import EffectiveHomology.MonadStack
 import EffectiveHomology.ComplexityHandler
 import EffectiveHomology.ProofProseHandler
