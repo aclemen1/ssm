@@ -12,6 +12,7 @@ import SSM.Chain (Gen (..), ZLoc, basisOf, homologyOf, identityReduction, morseR
 import SSM.EMSpaces (AbSimplicialGroup (..), attachMooreToCP, changC4, cocycleToTwistingOperator, cpSpace, emCompressed, mkEMOracle, rpTruncated)
 import SSM.LambdaAlgebra
 import SSM.MotivicLambda
+import SSM.Postnikov
 import SSM.SNF
 import SSM.Simplicial
 import SSM.Whitehead
@@ -97,6 +98,7 @@ usage = putStr $ unlines
   , "  ssm-hs push      -- higher stems (S^5 -> Z/24, S^3 5-loc -> Z/5, S^3 3-loc, Moore)"
   , "  ssm-hs spaces    -- non-sphere spaces: M(Z/2,2..4), M(Z/3,2), M(Z/4,2), CP^2"
   , "  ssm-hs cartan    -- Cartan p-local Morse compression report (Z vs Z_(p) vs GEMM)"
+  , "  ssm-hs postnikov [--cert <out.lean>] -- Serre SS (d_2..d_5) & Postnikov towers"
   , "  ssm-hs certs     -- regenerate all 8 Lean 4 certificates in ../lean/"
   ]
 
@@ -357,6 +359,11 @@ main = do
       _ <- runCase "S^3 3-local (3..9)" (sphere 3) 3 9 (Just 3)
              [(3, "Z"), (4, "0"), (5, "0"), (6, "Z/3"), (7, "0"), (8, "0"), (9, "Z/3")]
       pure ()
+
+    ["postnikov"] ->
+      runPostnikovDemo Nothing
+    ["postnikov", "--cert", fp] ->
+      runPostnikovDemo (Just fp)
 
     ["bench"] -> runBench
     []        -> runBench
