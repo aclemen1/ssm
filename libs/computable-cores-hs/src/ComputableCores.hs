@@ -1,0 +1,350 @@
+{-# LANGUAGE BangPatterns #-}
+{-# LANGUAGE GADTs #-}
+{-# LANGUAGE RankNTypes #-}
+
+{-|
+Module      : ComputableCores
+Description : Reusable, domain-agnostic Haskell core library for
+              *Computable Cores: A Dialectica Theory of Effective Mathematics*
+              (Alain Clement, Universite de Lausanne).
+
+ZERO topology, ZERO abelian, ZERO baked-in cost assumptions.
+Any mathematical domain (constructive abelian categories / CAP, geometric group theory,
+omega-automata, proof mining / metric spaces, commutative algebra / Grobner bases,
+persistent homology / TDA) plugs in cleanly as a client importing `ComputableCores`.
+-}
+module ComputableCores
+  ( -- * Layer I: Non-commutative stabilization monoid (C, |>, bot) & Dialectica lenses
+    Calc (..)
+  , calcBot
+  , calcShift
+  , extComp
+  , syncMax
+  , DialLens (..)
+  , dialId
+  , dialComp
+  , SimpleLens
+  , perpSimple
+    -- * Layer II: Agnostic Dialectica Relative Monad & Non-Abelian Ind_C / Pro_C Envelopes
+  , DialRelM (..)
+  , drPure
+  , drBind
+  , drTrack
+  , SetDirectSystem (..)
+  , sdsMapTo
+  , checkSetCalc
+  , SetInverseSystem (..)
+  , sisProjTo
+  , checkSetMLCalc
+  , konigThresholds
+  , konigBranch
+    -- * Layer III: Plotkin-Power Algebraic Effects & Plug-and-Play Handlers
+  , FreeEff (..)
+  , effBind
+  , evalFreeEff
+  , UniversalCost (..)
+  , uCostZero
+  , uCostAdd
+  , UniversalBracket (..)
+  , uBracketZero
+  , uBracketAdd
+  , CostM (..)
+  , BracketM (..)
+  , PureM (..)
+  , HandlerTriple (..)
+  , runWithAllHandlers
+    -- * Cross-domain primitives: Quantitative McKinsey & TDA Persistence Barcodes
+  , McKinseyDecision (..)
+  , mckinseyDecide
+  , BarcodeInterval (..)
+  , barcodeDialecticaWitness
+  ) where
+
+import Data.List (nub)
+
+-- ---------------------------------------------------------------------------
+-- 1. Layer I: Quantitative stabilization monoid (C, |>, bot) & Dialectica
+-- ---------------------------------------------------------------------------
+
+data Calc = Calc
+  { calcAlpha :: Int -> Int
+  , calcBeta  :: Int -> Int
+  , calcLabel :: !String
+  }
+
+instance Show Calc where
+  show = calcLabel
+
+calcBot :: Calc
+calcBot = Calc id id "bot"
+
+calcShift :: Int -> Int -> String -> Calc
+calcShift a b lbl = Calc (\i -> max i a) (\j -> j + b) lbl
+
+-- | Non-commutative sequential composition: beta = beta_1 o beta_2.
+extComp :: Calc -> Calc -> Calc
+extComp s1 s2 = Calc
+  { calcAlpha = \i -> max (calcAlpha s1 i) (calcAlpha s2 i)
+  , calcBeta  = calcBeta s1 . calcBeta s2
+  , calcLabel = "(" ++ calcLabel s1 ++ " |> " ++ calcLabel s2 ++ ")"
+  }
+
+-- | Parallel synchronization (lower bound): pointwise max.
+syncMax :: Calc -> Calc -> Calc
+syncMax s1 s2 = Calc
+  { calcAlpha = \i -> max (calcAlpha s1 i) (calcAlpha s2 i)
+  , calcBeta  = \j -> max (calcBeta s1 j) (calcBeta s2 j)
+  , calcLabel = "(" ++ calcLabel s1 ++ " v " ++ calcLabel s2 ++ ")"
+  }
+
+data DialLens uA xA uB xB = DialLens
+  { dlFwd :: uA -> uB
+  , dlBwd :: uA -> xB -> xA
+  }
+
+dialId :: DialLens u x u x
+dialId = DialLens id (\_ x -> x)
+
+dialComp :: DialLens uB xB uC xC -> DialLens uA xA uB xB -> DialLens uA xA uC xC
+dialComp g f = DialLens
+  { dlFwd = dlFwd g . dlFwd f
+  , dlBwd = \uA xC -> dlBwd f uA (dlBwd g (dlFwd f uA) xC)
+  }
+
+type SimpleLens a b = (a -> b, b -> a)
+
+-- | Dialectica linear negation (-)^perp swaps forward and backward channels,
+--   reversing composition: perpSimple (g . f) == perpSimple f . perpSimple g.
+perpSimple :: SimpleLens a b -> SimpleLens b a
+perpSimple (f, b) = (b, f)
+
+-- ---------------------------------------------------------------------------
+-- 2. Layer II: Canonical Dialectica Relative Monad & Non-Abelian Envelopes
+-- ---------------------------------------------------------------------------
+
+data DialRelM a = DialRelM
+  { drVal   :: a
+  , drBound :: Calc
+  }
+
+drPure :: a -> DialRelM a
+drPure a = DialRelM a calcBot
+
+drBind :: DialRelM a -> (a -> DialRelM b) -> DialRelM b
+drBind (DialRelM a s1) k =
+  let DialRelM b s2 = k a
+  in DialRelM b (extComp s2 s1)
+
+drTrack :: Calc -> a -> DialRelM a
+drTrack s a = DialRelM a s
+
+data SetDirectSystem a = SetDirectSystem
+  { sdsName :: !String
+  , sdsObj  :: Int -> [a]
+  , sdsMap  :: Int -> a -> a
+  }
+
+sdsMapTo :: SetDirectSystem a -> Int -> Int -> a -> a
+sdsMapTo sys j k x
+  | k <= j    = x
+  | otherwise = sdsMapTo sys (j + 1) k (sdsMap sys j x)
+
+-- | Universal non-abelian Ind_C verifier (pair equalization, NO zero required).
+checkSetCalc :: Eq a => SetDirectSystem a -> Calc -> Int -> (Bool, [(Int, a, a, Int)])
+checkSetCalc sys sig maxStage =
+  let kViolations =
+        [ (j, x, y, m)
+        | j <- [0 .. maxStage]
+        , let k = calcBeta sig j
+        , k <= maxStage
+        , x <- sdsObj sys j
+        , y <- sdsObj sys j
+        , m <- [k + 1 .. maxStage]
+        , sdsMapTo sys j m x == sdsMapTo sys j m y
+        , sdsMapTo sys j k x /= sdsMapTo sys j k y
+        ]
+      eOk = and
+        [ or [ sdsMapTo sys j k y == sdsMapTo sys m k x
+             | y <- sdsObj sys j
+             , k <- [max j m .. maxStage]
+             ]
+        | i <- [0 .. maxStage]
+        , let j = calcAlpha sig i
+        , j <= maxStage
+        , m <- [0 .. maxStage]
+        , x <- sdsObj sys m
+        ]
+  in (eOk && null kViolations, kViolations)
+
+data SetInverseSystem a = SetInverseSystem
+  { sisName :: !String
+  , sisObj  :: Int -> [a]
+  , sisProj :: Int -> a -> a
+  }
+
+sisProjTo :: SetInverseSystem a -> Int -> Int -> a -> a
+sisProjTo sys j k x
+  | k <= j    = x
+  | otherwise = sisProjTo sys j (k - 1) (sisProj sys (k - 1) x)
+
+-- | Universal non-abelian Pro_C Mittag-Leffler verifier.
+checkSetMLCalc :: Eq a => SetInverseSystem a -> Calc -> Int -> Bool
+checkSetMLCalc sys sig maxStage = and
+  [ let k   = calcBeta sig j
+        imK = nub [ sisProjTo sys j k x | x <- sisObj sys k ]
+        imM = nub [ sisProjTo sys j m x | x <- sisObj sys m ]
+    in length imK == length imM && all (`elem` imM) imK
+  | j <- [0 .. maxStage]
+  , let k = calcBeta sig j
+  , k <= maxStage
+  , m <- [k .. maxStage]
+  ]
+
+konigThresholds :: (Int -> Int) -> Int -> Int
+konigThresholds beta = go
+  where
+    go 0 = beta 0
+    go n = max (go (n - 1) + 1) (beta n)
+
+-- | Constructive Quantitative Konig's Lemma extractor.
+konigBranch :: Eq a => SetInverseSystem a -> (Int -> Int) -> a -> Int -> [a]
+konigBranch sys beta v0 depth =
+  let ks = [ konigThresholds beta n | n <- [0 .. depth] ]
+      vs = buildV 0 v0
+      buildV n vn
+        | n >= depth = [vn]
+        | otherwise  =
+            let kn   = ks !! n
+                kn1  = ks !! (n + 1)
+                tgt  = sisProjTo sys n kn vn
+                lifts = [ u | u <- sisObj sys kn1, sisProjTo sys n kn1 u == tgt ]
+            in case lifts of
+                 (vn1 : _) -> vn : buildV (n + 1) vn1
+                 [] -> error ("konigBranch: Mittag-Leffler violated at level " ++ show n)
+  in [ sisProjTo sys n (ks !! n) vn | (n, vn) <- zip [0 .. depth] vs ]
+
+-- ---------------------------------------------------------------------------
+-- 3. Layer III: Plotkin-Power Algebraic Effects & Plug-and-Play Handlers
+-- ---------------------------------------------------------------------------
+
+data FreeEff op a where
+  EffPure :: a -> FreeEff op a
+  EffCall :: op r -> (r -> FreeEff op a) -> FreeEff op a
+
+effBind :: FreeEff op a -> (a -> FreeEff op b) -> FreeEff op b
+effBind (EffPure a)   f = f a
+effBind (EffCall o k) f = EffCall o (\r -> effBind (k r) f)
+
+instance Functor (FreeEff op) where
+  fmap g m = effBind m (EffPure . g)
+
+instance Applicative (FreeEff op) where
+  pure = EffPure
+  mf <*> ma = effBind mf (\f -> fmap f ma)
+
+instance Monad (FreeEff op) where
+  (>>=) = effBind
+
+evalFreeEff :: Monad m => (forall r. op r -> m r) -> FreeEff op a -> m a
+evalFreeEff _ (EffPure a)   = pure a
+evalFreeEff h (EffCall o k) = h o >>= evalFreeEff h . k
+
+data UniversalCost = UniversalCost
+  { ucSteps     :: !Int
+  , ucCoreCalls :: !Int
+  , ucMaxWork   :: !Int
+  } deriving (Eq, Show)
+
+uCostZero :: UniversalCost
+uCostZero = UniversalCost 0 0 0
+
+uCostAdd :: UniversalCost -> UniversalCost -> UniversalCost
+uCostAdd a b = UniversalCost
+  { ucSteps     = ucSteps a + ucSteps b
+  , ucCoreCalls = ucCoreCalls a + ucCoreCalls b
+  , ucMaxWork   = max (ucMaxWork a) (ucMaxWork b)
+  }
+
+data UniversalBracket = UniversalBracket
+  { ubLoSteps :: !Int
+  , ubHiSteps :: !Int
+  , ubLoWork  :: !Int
+  , ubHiWork  :: !Int
+  } deriving (Eq, Show)
+
+uBracketZero :: UniversalBracket
+uBracketZero = UniversalBracket 0 0 0 0
+
+uBracketAdd :: UniversalBracket -> UniversalBracket -> UniversalBracket
+uBracketAdd a b = UniversalBracket
+  { ubLoSteps = ubLoSteps a + ubLoSteps b
+  , ubHiSteps = ubHiSteps a + ubHiSteps b
+  , ubLoWork  = max (ubLoWork a) (ubLoWork b)
+  , ubHiWork  = max (ubHiWork a) (ubHiWork b)
+  }
+
+newtype CostM a = CostM { runCostM :: (a, UniversalCost) }
+instance Functor CostM where fmap f (CostM (a, c)) = CostM (f a, c)
+instance Applicative CostM where
+  pure a = CostM (a, uCostZero)
+  CostM (f, c1) <*> CostM (a, c2) = CostM (f a, uCostAdd c1 c2)
+instance Monad CostM where
+  CostM (a, c1) >>= k = let CostM (b, c2) = k a in CostM (b, uCostAdd c1 c2)
+
+newtype BracketM a = BracketM { runBracketM :: (a, UniversalBracket) }
+instance Functor BracketM where fmap f (BracketM (a, b)) = BracketM (f a, b)
+instance Applicative BracketM where
+  pure a = BracketM (a, uBracketZero)
+  BracketM (f, b1) <*> BracketM (a, b2) = BracketM (f a, uBracketAdd b1 b2)
+instance Monad BracketM where
+  BracketM (a, b1) >>= k = let BracketM (b, b2) = k a in BracketM (b, uBracketAdd b1 b2)
+
+newtype PureM a = PureM { runPureM :: a }
+instance Functor PureM where fmap f (PureM a) = PureM (f a)
+instance Applicative PureM where pure = PureM; PureM f <*> PureM a = PureM (f a)
+instance Monad PureM where PureM a >>= k = k a
+
+data HandlerTriple op = HandlerTriple
+  { hPure    :: forall r. op r -> PureM r
+  , hCost    :: forall r. op r -> CostM r
+  , hBracket :: forall r. op r -> BracketM r
+  }
+
+runWithAllHandlers :: Eq a => HandlerTriple op -> FreeEff op a -> (a, UniversalCost, UniversalBracket, Bool)
+runWithAllHandlers ht prog =
+  let aPure            = runPureM (evalFreeEff (hPure ht) prog)
+      (aCost, cost)    = runCostM (evalFreeEff (hCost ht) prog)
+      (aBrk,  bracket) = runBracketM (evalFreeEff (hBracket ht) prog)
+      sameRes          = (aPure == aCost) && (aPure == aBrk)
+      inBracket        = ubLoSteps bracket <= ucSteps cost && ucSteps cost <= ubHiSteps bracket
+  in (aPure, cost, bracket, sameRes && inBracket)
+
+-- ---------------------------------------------------------------------------
+-- 4. Quantitative McKinsey Decision Engine & TDA Persistence Barcode Witness
+-- ---------------------------------------------------------------------------
+
+data McKinseyDecision
+  = ProvedTrue !Int
+  | RefutedFalse !Int
+  | Undecided !Int
+  deriving (Eq, Show)
+
+mckinseyDecide :: Int -> (Int -> Bool) -> (Int -> Bool) -> McKinseyDecision
+mckinseyDecide budget indProver proRefuter = go 0
+  where
+    go !k
+      | k > budget   = Undecided budget
+      | indProver k  = ProvedTrue k
+      | proRefuter k = RefutedFalse k
+      | otherwise    = go (k + 1)
+
+data BarcodeInterval = BarcodeInterval
+  { biBirth :: !Int
+  , biDeath :: !(Maybe Int)
+  } deriving (Eq, Show)
+
+barcodeDialecticaWitness :: String -> [BarcodeInterval] -> Calc
+barcodeDialecticaWitness lbl bars =
+  let maxEssBirth = maximum (0 : [ biBirth b | b <- bars, biDeath b == Nothing ])
+      maxEphem    = maximum (0 : [ d - biBirth b | b <- bars, Just d <- [biDeath b] ])
+  in calcShift maxEssBirth maxEphem lbl

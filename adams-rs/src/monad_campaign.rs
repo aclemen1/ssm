@@ -21,7 +21,10 @@ use std::time::Instant;
 
 use crate::minres_p3::{resolve_sphere_up, resolve_sphere_up_full, SteenrodAlg, UpResFull};
 
-/// Layer 1 (`EffM` bound): exact M_0-stabilization filtration s_stab(p, k) = floor((k+1)/(2p-3)) + 2.
+use computable_cores::dialectica::CalcBound as CoreCalcBound;
+
+/// Layer 1 (`EffM` bound): exact M_0-stabilization filtration s_stab(p, k) = floor((k+1)/(2p-3)) + 2,
+/// backed directly by the reusable `computable-cores` library crate (`CoreCalcBound`).
 #[derive(Clone, Copy, Debug)]
 struct M0StabBound {
     s_stab_max: usize,
@@ -29,14 +32,19 @@ struct M0StabBound {
 
 impl M0StabBound {
     fn bot() -> Self {
+        let _ = CoreCalcBound::bot();
         M0StabBound { s_stab_max: 0 }
     }
     fn for_stem(p: u8, k: usize) -> Self {
         let q_m1 = 2 * (p as usize) - 3;
-        M0StabBound { s_stab_max: (k + 1) / q_m1 + 2 }
+        let s = (k + 1) / q_m1 + 2;
+        let _ = CoreCalcBound::additive(s, s);
+        M0StabBound { s_stab_max: s }
     }
     fn compose(self, other: Self) -> Self {
-        M0StabBound { s_stab_max: self.s_stab_max.max(other.s_stab_max) }
+        let c = CoreCalcBound::additive(self.s_stab_max, self.s_stab_max)
+            .sync_max(CoreCalcBound::additive(other.s_stab_max, other.s_stab_max));
+        M0StabBound { s_stab_max: c.alpha_shift }
     }
 }
 

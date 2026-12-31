@@ -3,6 +3,9 @@ name = "adams-rs"
 version = "0.1.0"
 edition = "2021"
 
+[dependencies]
+computable-cores = { path = "../libs/computable-cores-rs" }
+
 [profile.release]
 opt-level = 3
 lto = true

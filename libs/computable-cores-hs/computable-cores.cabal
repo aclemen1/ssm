@@ -1,0 +1,23 @@
+cabal-version:      3.0
+name:               computable-cores
+version:            0.1.0.0
+synopsis:           Reusable Haskell core library for Computable Cores: A Dialectica Theory of Effective Mathematics
+description:        Domain-agnostic quantitative realizability, Dialectica linear negation,
+                    relative monads, non-abelian Ind_C/Pro_C envelopes, constructive Konig's Lemma,
+                    quantitative McKinsey decidability, TDA persistence witnesses, and plug-and-play
+                    effect handlers (pure / cost / bilateral complexity brackets).
+license:            MIT
+author:             Alain Clement
+maintainer:         alain@clement.aero
+category:           Math, Control
+build-type:         Simple
+
+library
+  exposed-modules:
+    ComputableCores
+  hs-source-dirs:   src
+  default-language: GHC2021
+  ghc-options:      -O2 -Wall -Wno-name-shadowing -Wno-x-partial -Wno-incomplete-uni-patterns
+  build-depends:
+    base >= 4.18 && < 5,
+    containers >= 0.6

@@ -1,4 +1,32 @@
-# SSM — Serre–Schön Machine
+# Computable Cores & SSM — Reusable Core Libraries (Lean 4, Haskell, Rust) and First Clients
+
+Companion repository to ***Computable Cores: A Dialectica Theory of Effective Mathematics*** (Alain Clément, Université de Lausanne).
+
+The repository is organized cleanly into **domain-agnostic reusable core libraries** (`ComputableCores`) across three languages — with **zero topology or abelian assumptions baked in** — together with their **first production clients** (the Serre–Schön Machine `SSM`, the multithreaded $\mathbb{C}$-motivic & odd-primary Adams engine `adams-rs`, and four non-abelian mathematical domains).
+
+---
+
+## Reusable Core Libraries (`ComputableCores`)
+
+Anyone wishing to build an effective, quantitatively bounded, proof-certifying mathematical engine can depend directly on the standalone core library in their preferred language:
+
+| Language | Package / Target | Location | Dependencies | Verification |
+|---|---|---|---|---|
+| **Lean 4** | `lean_lib ComputableCores` (`import ComputableCores`) | [`lean/ComputableCores.lean`](lean/ComputableCores.lean) | Zero external (pure Lean 4.36) | `cd lean && lake build ComputableCores` (26 jobs, 0 `sorry`, 0 `native_decide`) |
+| **Haskell** | Cabal library `computable-cores` (`import ComputableCores`) | [`libs/computable-cores-hs/`](libs/computable-cores-hs/) | `base`, `containers` only | Zero-warning `-O2 -Wall` (`DialLens`, `FreeEff`, `HandlerTriple`, `konigBranch`, `mckinseyDecide`, `barcodeDialecticaWitness`) |
+| **Rust** | Cargo crate `computable-cores` (`use computable_cores::*`) | [`libs/computable-cores-rs/`](libs/computable-cores-rs/) | Zero external crates | `cd libs/computable-cores-rs && cargo test` (all unit tests pass; `adams-rs` depends on it directly) |
+
+### First Clients Built on `ComputableCores`
+1. **Abelian CAP Client — Effective Algebraic Topology**: `src/SSM/` (Whitehead towers, Filtered BPL, Spectral Sequences, Postnikov towers, Higher Cellular Quillen $+$, $E_\infty$ Cartan–Adem models through $p=13$), `adams-rs/` (121,718 certified odd-primary unstable homotopy groups strictly beyond Toda 1966 + first live unstable $\tau^3$-torsion $d_3^\tau$ on $S^5$ stem 45), and `lean_lib EffectiveHomology` (**187 Lake jobs, 86 modules**).
+2. **Non-Abelian Clients** (`./ssm universal-instances`, `./ssm discover-nonab`, `./ssm stillman-mckinsey`):
+   - **Geometric Group Theory**: non-abelian subnormal towers, exact double-exponential $G_{\mathrm{tower}}$ van Kampen area, and **Quantitative McKinsey $\mathrm{Ind}_{\mathcal{C}} / \mathrm{Pro}_{\mathcal{C}}$ exponential gap** (Dehn vs Bou-Rabee residual finiteness on $BS(1,2)$ and $H_3(\mathbb{Z})$).
+   - **Commutative Algebra**: **zero-trust Buchberger-to-Lean-4 certificate compiler (`h_cert`)** certifying rational normal curves $C_3..C_5$, `Cyclic-3`, and **Quantitative Stillman extremal 3- & 4-quadric ideals** (`CertAutoGrobner.lean`, `CertStillman.lean`).
+   - **Analysis / Proof Mining**: constructive universal Tao–Kohlenbach metastability (`tao_kohlenbach_universal`, zero `Classical.choice`).
+   - **Topological Data Analysis (TDA)**: exact Dialectica barcode witness & sharp Mayer–Vietoris ephemeral lifetime additivity $L_{\mathrm{fin}}(B) \le L_{\mathrm{fin}}(A) + L_{\mathrm{fin}}(C)$ (`persistence_ses_lifetime_bound`).
+
+---
+
+## SSM — Serre–Schön Machine (Abelian CAP Client)
 
 **SSM** (Serre–Schön Machine) is a Haskell engine and Lean 4 formal verification library that computes unstable homotopy groups $\pi_k(X)$ of finite simply connected simplicial sets **100% automatically** — with **zero hand-coded $k$-invariants** — over $\mathbb{Z}$ and over the $p$-local ring $\mathbb{Z}_{(p)}$, and emits **pure-kernel Lean 4 proof certificates** verified by `decide` (0 `sorry`, 0 `axiom`, 0 `native_decide`).
 

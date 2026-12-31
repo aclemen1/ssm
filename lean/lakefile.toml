@@ -1,6 +1,9 @@
 name = "effective-homology"
 version = "0.1.0"
-defaultTargets = ["EffectiveHomology"]
+defaultTargets = ["ComputableCores", "EffectiveHomology"]
+
+[[lean_lib]]
+name = "ComputableCores"
 
 [[lean_lib]]
 name = "EffectiveHomology"

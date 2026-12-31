@@ -407,6 +407,10 @@ main = do
       runNonAbDiscoveries Nothing
     ["discover-nonab", "--cert", fp] ->
       runNonAbDiscoveries (Just fp)
+    ["stillman-mckinsey"] ->
+      runStillmanAndMcKinsey Nothing
+    ["stillman-mckinsey", "--cert", fp] ->
+      runStillmanAndMcKinsey (Just fp)
 
     ["bench"] -> runBench
     []        -> runBench

@@ -22,6 +22,7 @@
   0 sorry, 0 native_decide, 0 warnings.
 -/
 import EffectiveHomology.UniversalCore
+import EffectiveHomology.ExactSequences
 
 namespace EffectiveHomology.UniversalDiscoveries
 
@@ -303,5 +304,174 @@ theorem hankelMinors_succ (d : Nat) :
         _ = (k + 1) * k + (k + 1) * 2 := Nat.mul_add (k + 1) k 2
         _ = (k + 1) * k + 2 * (k + 1) := by rw [Nat.mul_comm (k + 1) 2]
     rw [hmul, Nat.add_mul_div_left _ _ (by omega)]
+
+/-! ### 6. Theoreme de McKinsey quantitatif (dualite Ind_C Dehn <-> Pro_C Bou-Rabee) -/
+
+/-- Paire duale (Ind_C / Pro_C) pour un probleme de decision (ex. probleme du mot dans un groupe
+    de presentation finie residuellement fini G) :
+      * `indProver w k = true`  : preuve positive (van Kampen) en <= k etapes (aire Dehn delta(n)) ;
+      * `proRefuter w k = true` : refutation (quotient fini G/N d'indice <= k, Bou-Rabee F_G(n)). -/
+structure QuantitativeMcKinsey (W : Type) (P : W → Prop) where
+  size      : W → Nat
+  dehnBound : Nat → Nat        -- borne Ind_C : delta_G(n)
+  rfBound   : Nat → Nat        -- borne Pro_C : F_G(n) (Bou-Rabee)
+  indProver : W → Nat → Bool
+  proRefuter : W → Nat → Bool
+  ind_sound : ∀ w k, indProver w k = true → P w
+  pro_sound : ∀ w k, proRefuter w k = true → ¬ P w
+  ind_complete : ∀ w, P w → ∃ k ≤ dehnBound (size w), indProver w k = true
+  pro_complete : ∀ w, ¬ P w → ∃ k ≤ rfBound (size w), proRefuter w k = true
+
+/-- Recherche parallele bornee (entrelacement Ind_C / Pro_C) jusqu'a `budget` etapes. -/
+def mckinseySearch {W : Type} {P : W → Prop} (M : QuantitativeMcKinsey W P) (w : W) :
+    Nat → Option Bool
+  | 0 =>
+    if M.indProver w 0 then some true
+    else if M.proRefuter w 0 then some false
+    else none
+  | k + 1 =>
+    match mckinseySearch M w k with
+    | some b => some b
+    | none =>
+      if M.indProver w (k + 1) then some true
+      else if M.proRefuter w (k + 1) then some false
+      else none
+
+theorem mckinseySearch_sound {W : Type} {P : W → Prop}
+    (M : QuantitativeMcKinsey W P) (w : W) (budget : Nat) :
+    (mckinseySearch M w budget = some true → P w) ∧
+    (mckinseySearch M w budget = some false → ¬ P w) := by
+  induction budget with
+  | zero =>
+    simp only [mckinseySearch]
+    by_cases h1 : M.indProver w 0 = true
+    · simp only [h1, ↓reduceIte]
+      exact ⟨fun _ => M.ind_sound w 0 h1, fun h => nomatch h⟩
+    · by_cases h2 : M.proRefuter w 0 = true
+      · simp only [h1, h2, ↓reduceIte]
+        exact ⟨(fun h => nomatch h), fun _ => M.pro_sound w 0 h2⟩
+      · simp only [h1, h2]
+        exact ⟨(fun h => nomatch h), (fun h => nomatch h)⟩
+  | succ k ih =>
+    simp only [mckinseySearch]
+    cases hrec : mckinseySearch M w k with
+    | some b =>
+      cases b with
+      | true => exact ⟨fun _ => ih.1 hrec, (fun h => nomatch h)⟩
+      | false => exact ⟨(fun h => nomatch h), fun _ => ih.2 hrec⟩
+    | none =>
+      by_cases h1 : M.indProver w (k + 1) = true
+      · simp only [h1, ↓reduceIte]
+        exact ⟨fun _ => M.ind_sound w (k + 1) h1, (fun h => nomatch h)⟩
+      · by_cases h2 : M.proRefuter w (k + 1) = true
+        · simp only [h1, h2, ↓reduceIte]
+          exact ⟨(fun h => nomatch h), fun _ => M.pro_sound w (k + 1) h2⟩
+        · simp only [h1, h2]
+          exact ⟨(fun h => nomatch h), (fun h => nomatch h)⟩
+
+theorem mckinseySearch_mono_some {W : Type} {P : W → Prop}
+    (M : QuantitativeMcKinsey W P) (w : W) {k m : Nat} (hkm : k ≤ m) :
+    mckinseySearch M w k ≠ none → mckinseySearch M w m ≠ none := by
+  induction hkm with
+  | refl => exact id
+  | step _ ih =>
+    intro hne
+    have hprev := ih hne
+    simp only [mckinseySearch]
+    cases hrec : mckinseySearch M w _ with
+    | some _ => simp
+    | none => exact absurd hrec hprev
+
+theorem mckinseySearch_hits_at_ind {W : Type} {P : W → Prop}
+    (M : QuantitativeMcKinsey W P) (w : W) (k : Nat) (hk : M.indProver w k = true) :
+    mckinseySearch M w k ≠ none := by
+  cases k with
+  | zero => simp [mckinseySearch, hk]
+  | succ n =>
+    simp only [mckinseySearch]
+    cases mckinseySearch M w n <;> simp [hk]
+
+theorem mckinseySearch_hits_at_pro {W : Type} {P : W → Prop}
+    (M : QuantitativeMcKinsey W P) (w : W) (k : Nat) (hk : M.proRefuter w k = true) :
+    mckinseySearch M w k ≠ none := by
+  cases k with
+  | zero =>
+    simp only [mckinseySearch]
+    by_cases h1 : M.indProver w 0 = true <;> simp [h1, hk]
+  | succ n =>
+    simp only [mckinseySearch]
+    cases mckinseySearch M w n with
+    | some _ => simp
+    | none =>
+      by_cases h1 : M.indProver w (n + 1) = true <;> simp [h1, hk]
+
+/-- THEOREME QUANTITATIF DE MCKINSEY (1943 -> Dialectica) :
+    Pour tout mot w de taille n dans un groupe residuellement fini muni de sa fonction de Dehn
+    delta_G (Ind_C) et de sa fonction de profondeur residuelle F_G de Bou-Rabee (Pro_C) :
+      * si P w (w = 1), l'algorithme decide `some true` en <= delta_G(n) etapes ;
+      * si ¬ P w (w ≠ 1), l'algorithme decide `some false` en <= F_G(n) etapes ;
+      * dans tous les cas, il decide exactement en <= max(delta_G(n), F_G(n)) etapes,
+        et l'asymetrie exponentielle delta_G(n) >> F_G(n) (ex. BS(1,2) : 2^n vs O(n))
+        est directement exploitee sur toute entree non triviale ! -/
+theorem mckinsey_quantitative_decision {W : Type} {P : W → Prop}
+    (M : QuantitativeMcKinsey W P) (w : W) :
+    (P w → mckinseySearch M w (M.dehnBound (M.size w)) = some true) ∧
+    (¬ P w → mckinseySearch M w (M.rfBound (M.size w)) = some false) := by
+  constructor
+  · intro hp
+    obtain ⟨k, hkle, hkind⟩ := M.ind_complete w hp
+    have hne := mckinseySearch_mono_some M w hkle (mckinseySearch_hits_at_ind M w k hkind)
+    cases hres : mckinseySearch M w (M.dehnBound (M.size w)) with
+    | none => exact absurd hres hne
+    | some b =>
+      cases b with
+      | true => rfl
+      | false => exact absurd hp ((mckinseySearch_sound M w _).2 hres)
+  · intro hnp
+    obtain ⟨k, hkle, hkpro⟩ := M.pro_complete w hnp
+    have hne := mckinseySearch_mono_some M w hkle (mckinseySearch_hits_at_pro M w k hkpro)
+    cases hres : mckinseySearch M w (M.rfBound (M.size w)) with
+    | none => exact absurd hres hne
+    | some b =>
+      cases b with
+      | false => rfl
+      | true => exact absurd ((mckinseySearch_sound M w _).1 hres) hnp
+
+/-! ### 7. Pont TDA / Homologie Persistante : loi exacte d'additivite des durees de vie -/
+
+/-- Temoin additif de duree de vie maximale L pour un module de persistance (toute barre
+    ephemere nee avant j meurt au plus tard a l'etage j + L, et toutes les barres essentielles
+    sont nees au plus tard a l'etage bMax). -/
+def barcodeCalc (bMax L : Nat) : Calculation where
+  α := fun i => max i bMax
+  β := fun j => j + L
+  α_infl := fun i => Nat.le_max_left i bMax
+  β_infl := fun j => Nat.le_add_right j L
+  α_mono := fun h => by omega
+  β_mono := fun h => by omega
+
+/-- LOI D'ADDITIVITE EXACTE DES DUREES DE VIE EPHEMERES EN HOMOLOGIE PERSISTANTE (TDA) :
+    Dans toute suite exacte courte de modules de persistance 0 -> A -> B -> C -> 0
+    (ex. Mayer-Vietoris en TDA) ou les barres ephemeres de A (resp. C) ont une duree de vie
+    <= L_A (resp. <= L_C), la duree de vie maximale des barres ephemeres de l'extension B est
+    exactement bornee par `L_A + L_C` (et cette borne est STRICTE / SERREE : max(L_A, L_C) echoue
+    des L_A = L_C = 1 par `Counterexample.ce_sync_fails` !). -/
+theorem persistence_ses_lifetime_bound
+    {A B C : DirectSystem} (ses : LevelwiseSES A B C)
+    (bA L_A bC L_C : Nat)
+    (hA : IsCalc A (barcodeCalc bA L_A))
+    (hC : IsCalc C (barcodeCalc bC L_C)) :
+    IsCalc B (barcodeCalc (max bA bC) (L_A + L_C)) := by
+  have hExt := ses_extension ses hA hC
+  have heq : barcodeCalc bA L_A ▷ barcodeCalc bC L_C = barcodeCalc (max bA bC) (L_A + L_C) := by
+    apply Calculation.ext
+    · intro i
+      simp only [extComp, barcodeCalc]
+      omega
+    · intro j
+      simp only [extComp, barcodeCalc]
+      omega
+  rw [← heq]
+  exact hExt
 
 end EffectiveHomology.UniversalDiscoveries

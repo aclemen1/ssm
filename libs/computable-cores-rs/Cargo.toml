@@ -1,0 +1,11 @@
+[package]
+name = "computable-cores"
+version = "0.1.0"
+edition = "2021"
+authors = ["Alain Clement <alain@clement.aero>"]
+license = "MIT"
+description = "Reusable Rust core library for Computable Cores: A Dialectica Theory of Effective Mathematics (non-commutative stabilization monoid, Dialectica linear negation, relative monads, plug-and-play handlers, quantitative McKinsey decidability, and TDA persistence barcode witnesses)."
+
+[lib]
+name = "computable_cores"
+path = "src/lib.rs"
