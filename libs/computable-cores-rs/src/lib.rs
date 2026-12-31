@@ -7,7 +7,7 @@
 //! (algebraic topology, geometric group theory, commutative algebra, proof mining,
 //! persistent homology / TDA) plugs in cleanly as a **client**.
 
-/// Layer I: Non-commutative stabilization monoid `(C, |>, bot)` and Dialectica linear negation.
+/// Layer I: Core foundation — stabilization monoid `(C, |>, bot)` and Dialectica linear negation.
 pub mod dialectica {
     /// Affine/multiplicative Dialectica stabilization bound `sigma = (alpha, beta)`.
     /// Represents `alpha(i) = max(i, alpha_shift)` and `beta(j) = beta_scale * j + beta_shift`.
@@ -107,7 +107,7 @@ pub mod dialectica {
     }
 }
 
-/// Layer II & III: Dialectica relative monad, runtime cost tracking, and bilateral `[lo, hi]` brackets.
+/// Layer I & II: Dialectica relative monad, runtime cost tracking, and bilateral `[lo, hi]` brackets.
 pub mod envelope {
     use crate::dialectica::CalcBound;
 
@@ -216,7 +216,7 @@ pub mod envelope {
     }
 }
 
-/// Layer III: Quantitative McKinsey Ind_C / Pro_C interleaved decision engine.
+/// Layer II: Quantitative McKinsey Ind_C / Pro_C interleaved decision engine.
 pub mod mckinsey {
     /// Result of interleaving an `Ind_C` semi-prover (e.g. Dehn van Kampen solver)
     /// with a `Pro_C` finite-quotient refuter (e.g. Bou-Rabee residual finiteness).
@@ -284,7 +284,7 @@ pub mod persistence {
     }
 }
 
-/// Layer III (Certified Literate Mathematics): On-the-Fly Proof Authoring Handler (`h_prose`).
+/// Layer II (Certified Literate Mathematics): On-the-Fly Proof Authoring Handler (`h_prose`).
 pub mod prose {
     /// A single structured mathematical proof step emitted during execution.
     #[derive(Clone, Debug, PartialEq, Eq)]

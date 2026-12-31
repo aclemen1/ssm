@@ -14,7 +14,7 @@ omega-automata, proof mining / metric spaces, commutative algebra / Grobner base
 persistent homology / TDA) plugs in cleanly as a client importing `ComputableCores`.
 -}
 module ComputableCores
-  ( -- * Layer I: Non-commutative stabilization monoid (C, |>, bot) & Dialectica lenses
+  ( -- * Layer I: Core foundation — (C, |>, bot), Dialectica (-)^perp, relative monad & free/cofree Ind_C / Pro_C
     Calc (..)
   , calcBot
   , calcShift
@@ -25,7 +25,6 @@ module ComputableCores
   , dialComp
   , SimpleLens
   , perpSimple
-    -- * Layer II: Agnostic Dialectica Relative Monad & Non-Abelian Ind_C / Pro_C Envelopes
   , DialRelM (..)
   , drPure
   , drBind
@@ -38,7 +37,7 @@ module ComputableCores
   , checkSetMLCalc
   , konigThresholds
   , konigBranch
-    -- * Layer III: Plotkin-Power Algebraic Effects & Plug-and-Play Handlers
+    -- * Layer II: Plotkin-Power Algebraic Effects & Plug-and-Play Handlers (incl. h_prose)
   , FreeEff (..)
   , effBind
   , evalFreeEff
@@ -71,7 +70,7 @@ module ComputableCores
 import Data.List (nub)
 
 -- ---------------------------------------------------------------------------
--- 1. Layer I: Quantitative stabilization monoid (C, |>, bot) & Dialectica
+-- 1. Layer I: Core foundation — (C, |>, bot) & Dialectica lenses
 -- ---------------------------------------------------------------------------
 
 data Calc = Calc
@@ -127,7 +126,7 @@ perpSimple :: SimpleLens a b -> SimpleLens b a
 perpSimple (f, b) = (b, f)
 
 -- ---------------------------------------------------------------------------
--- 2. Layer II: Canonical Dialectica Relative Monad & Non-Abelian Envelopes
+-- 1b. Layer I (cont.): Canonical Dialectica Relative Monad & Free/Cofree Envelopes
 -- ---------------------------------------------------------------------------
 
 data DialRelM a = DialRelM
@@ -231,7 +230,7 @@ konigBranch sys beta v0 depth =
   in [ sisProjTo sys n (ks !! n) vn | (n, vn) <- zip [0 .. depth] vs ]
 
 -- ---------------------------------------------------------------------------
--- 3. Layer III: Plotkin-Power Algebraic Effects & Plug-and-Play Handlers
+-- 2. Layer II: Plotkin-Power Algebraic Effects & Plug-and-Play Handlers
 -- ---------------------------------------------------------------------------
 
 data FreeEff op a where
