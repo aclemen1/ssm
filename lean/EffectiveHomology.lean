@@ -25,6 +25,7 @@ import EffectiveHomology.QuillenKTheory
 import EffectiveHomology.OperadicHTT
 import EffectiveHomology.ComplexityHandler
 import EffectiveHomology.EilenbergZilber
+import EffectiveHomology.UniversalCore
 import EffectiveHomology.Certificates.CertSpectralPostnikov
 import EffectiveHomology.Certificates.CertBarEM
 import EffectiveHomology.Certificates.CertAHSSSpin
