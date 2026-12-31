@@ -21,6 +21,7 @@ import SSM.Postnikov
 import SSM.QuillenPlus
 import SSM.SNF
 import SSM.Simplicial
+import SSM.SpecSeqDSL (runSpecSeqDSLDemo)
 import SSM.UniversalDiscoveries
 import SSM.UniversalInstances
 import SSM.Whitehead
@@ -414,6 +415,8 @@ main = do
       runStillmanAndMcKinsey (Just fp)
     ["gemm-prose"] ->
       runGemmProseSuite
+    ["specseq-dsl"] ->
+      runSpecSeqDSLDemo
     ["thesis-bridge"] -> do
       putStrLn "======================================================================"
       putStrLn "BRIDGE TO ALAIN CLEMENT'S 2002 PHD THESIS (Appendix C & Odd Primes)"

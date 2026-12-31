@@ -21,9 +21,11 @@
 import EffectiveHomology.Calculation
 import EffectiveHomology.RelativeMonad
 import EffectiveHomology.UniversalCore
+import EffectiveHomology.DialCore
 import EffectiveHomology.MonadStack
 import EffectiveHomology.ComplexityHandler
 import EffectiveHomology.ProofProseHandler
+import EffectiveHomology.SpecSeqDSL
 import EffectiveHomology.ProMittagLeffler
 import EffectiveHomology.ProofMiningBridge
 import EffectiveHomology.UniversalDiscoveries
