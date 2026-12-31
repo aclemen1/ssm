@@ -20,6 +20,7 @@ import SSM.Postnikov
 import SSM.QuillenPlus
 import SSM.SNF
 import SSM.Simplicial
+import SSM.UniversalDiscoveries
 import SSM.UniversalInstances
 import SSM.Whitehead
 import System.Environment (getArgs)
@@ -391,6 +392,8 @@ main = do
       _ <- cartanWhiteheadS3EInfty 3 14
       _ <- cartanWhiteheadS3EInfty 5 26
       _ <- cartanWhiteheadS3EInfty 7 38
+      _ <- cartanWhiteheadS3EInfty 11 62
+      _ <- cartanWhiteheadS3EInfty 13 74
       pure ()
     ["higher-groups"] ->
       runHigherGroupDemo Nothing
@@ -400,6 +403,10 @@ main = do
       runUnifiedBench
     ["universal-instances"] ->
       runUniversalInstances
+    ["discover-nonab"] ->
+      runNonAbDiscoveries Nothing
+    ["discover-nonab", "--cert", fp] ->
+      runNonAbDiscoveries (Just fp)
 
     ["bench"] -> runBench
     []        -> runBench

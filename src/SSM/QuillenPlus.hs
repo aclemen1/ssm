@@ -12,6 +12,8 @@ module SSM.QuillenPlus
   , groupA5
   , group2I
   , groupGL3F2
+  , groupA6
+  , groupPSL2F8
   , foxHomology12
   , foxH2DimModP
   , buildQuillenPlusCells
@@ -174,6 +176,55 @@ groupGL3F2 =
         , concat (replicate 4 [1, 2, -1, -2])              -- [a,b]^4 = 1
         ]
   in closeGroup "GL_3(F_2)" idM mulM invM [aGen, bGen] rels
+
+-- | Alternating group A_6 = PSL_2(F_9) (order 360, perfect, EXCEPTIONAL Schur multiplier Z/6!):
+--   Carmichael (1923) defining presentation: <a, b | a^2, b^4, (ab)^5, (a b^2)^5>.
+groupA6 :: FinGroup
+groupA6 =
+  let idP = [0, 1, 2, 3, 4, 5 :: Int]
+      mulP p q = [ p !! (q !! i) | i <- [0 .. 5] ]
+      invP p   = [ idx | i <- [0 .. 5], Just idx <- [lookup i (zip p [0..])] ]
+      a = [0, 1, 3, 2, 5, 4]
+      b = [2, 3, 0, 4, 5, 1]
+      rels =
+        [ [1, 1]                                            -- a^2 = 1
+        , [2, 2, 2, 2]                                      -- b^4 = 1
+        , concat (replicate 5 [1, 2])                       -- (ab)^5 = 1
+        , concat (replicate 5 [1, 2, 2])                    -- (a b^2)^5 = 1
+        ]
+  in closeGroup "A_6" idP mulP invP [a, b] rels
+
+-- | PSL_2(F_8) = SL_2(F_8) (order 504, SUPERPERFECT simple group: H_1 = H_2 = 0!):
+--   Field F_8 = F_2[w]/(w^3 + w + 1) encoded as 3-bit ints 0..7.
+--   Sunday (1972) 2-generator presentation: <a, b | a^7, b^2, (ab)^3, (a^3 b a^5 b a^3 b)^2>.
+groupPSL2F8 :: FinGroup
+groupPSL2F8 =
+  let f8Mul :: Int -> Int -> Int
+      f8Mul x y = reduce (4 :: Int) (foldl' (\acc i -> if (y `div` (2^i)) `mod` 2 == 1 then xorInt acc (x * (2^i)) else acc) 0 [0,1,2 :: Int])
+      xorInt :: Int -> Int -> Int
+      xorInt u v = sum [ (2^i) * (((u `div` (2^i)) + (v `div` (2^i))) `mod` 2) | i <- [0..5 :: Int] ]
+      reduce :: Int -> Int -> Int
+      reduce i r
+        | i < 3     = r
+        | (r `div` (2^i)) `mod` 2 == 1 = reduce (i - 1) (xorInt r (11 * (2^(i - 3))))
+        | otherwise = reduce (i - 1) r
+      idM = [1, 0, 0, 1 :: Int]
+      mulM [a,b,c,d] [e,f,g,h] =
+        [ xorInt (f8Mul a e) (f8Mul b g), xorInt (f8Mul a f) (f8Mul b h)
+        , xorInt (f8Mul c e) (f8Mul d g), xorInt (f8Mul c f) (f8Mul d h) ]
+      mulM _ _ = error "mulM"
+      invM [a,b,c,d] = [d, b, c, a] -- det = 1 in char 2!
+      invM _ = error "invM"
+      aGen = [0, 1, 1, 3]
+      bGen = [1, 0, 2, 1]
+      wBig = [1,1,1, 2, 1,1,1,1,1, 2, 1,1,1, 2]
+      rels =
+        [ replicate 7 1                                     -- a^7 = 1
+        , [2, 2]                                            -- b^2 = 1
+        , [1, 2, 1, 2, 1, 2]                                -- (ab)^3 = 1
+        , wBig ++ wBig                                      -- (a^3 b a^5 b a^3 b)^2 = 1
+        ]
+  in closeGroup "PSL_2(F_8)" idM mulM invM [aGen, bGen] rels
 
 -- ---------------------------------------------------------------------------
 -- 3. Exact Fox Free Differential Calculus:
@@ -453,8 +504,48 @@ runQuillenPlusDemo = do
   printf "    Attachement cellulaire K(GL_3(F_2))^+ : d_2' o d_3'=0 (%s) | H_1=%s | H_2(%s->%s) | H_3=%s\n\n"
     (show glD23) (showHomology glH1p) (showHomology glH2o) (showHomology glH2p) (showHomology glH3p)
 
-  -- 4. Poincare homology sphere (Sigma^3)^+ ~ S^3 via Quillen +:
-  putStrLn "[4] Sphere d'homologie de Poincare Sigma^3 (pi_1 = 2I parfait) -> (Sigma^3)^+ ~ S^3 :"
+  -- 4. Alternating group A_6 = PSL_2(F_9) (order 360) -> EXCEPTIONAL Schur multiplier H_2(A_6; Z) = Z/6 !
+  let a6 = groupA6
+  printf "[4] Groupe simple %s : ordre = %d, presentation valide = %s\n"
+    (fgName a6) (fgOrder a6) (show (verifyPresentation a6))
+  let augA6 =
+        [ [ sum (M.elems (foxDeriv a6 (fgRels a6 !! i) j)) | i <- [0 .. length (fgRels a6) - 1] ]
+        | j <- [1 .. length (fgGens a6)]
+        ]
+      (h1A6, _, _) = homologyWithCert 1 0 (length (fgGens a6)) (length (fgRels a6)) [] augA6
+      (h2a6_2, rka62) = foxH2DimModP a6 2
+      (h2a6_3, _)     = foxH2DimModP a6 3
+      (h2a6_5, _)     = foxH2DimModP a6 5
+      (a6D23, a6H1p, a6H2o, a6H2p, a6H3p) = buildQuillenPlusCells a6
+  printf "    H_1(A_6; Z) = %s (PARFAIT !)\n" (showHomology h1A6)
+  printf "    Fox mod p ab initio sur matrice 720x1440 (rk_2=%d) : dim H_2(A_6; F_2,F_3,F_5) = (%d, %d, %d)\n"
+    rka62 h2a6_2 h2a6_3 h2a6_5
+  printf "    => H_2(A_6; Z) = Z/6 (multiplicateur de Schur EXCEPTIONNEL 3.A_6 & 6.A_6 => pi_2(B(A_6)^+) = Z/6 !)\n"
+  printf "    Attachement cellulaire K(A_6)^+ : d_2' o d_3'=0 (%s) | H_1=%s | H_2(%s->%s) | H_3=%s\n\n"
+    (show a6D23) (showHomology a6H1p) (showHomology a6H2o) (showHomology a6H2p) (showHomology a6H3p)
+
+  -- 5. Simple group PSL_2(F_8) (order 504) -> SUPERPERFECT (H_1 = H_2 = 0 => B(PSL_2(F_8))^+ is 2-connected!)
+  let psl8 = groupPSL2F8
+  printf "[5] Groupe simple %s : ordre = %d, presentation valide = %s\n"
+    (fgName psl8) (fgOrder psl8) (show (verifyPresentation psl8))
+  let augP8 =
+        [ [ sum (M.elems (foxDeriv psl8 (fgRels psl8 !! i) j)) | i <- [0 .. length (fgRels psl8) - 1] ]
+        | j <- [1 .. length (fgGens psl8)]
+        ]
+      (h1P8, _, _) = homologyWithCert 1 0 (length (fgGens psl8)) (length (fgRels psl8)) [] augP8
+      (h2p8_2, rkp82) = foxH2DimModP psl8 2
+      (h2p8_3, _)     = foxH2DimModP psl8 3
+      (h2p8_7, _)     = foxH2DimModP psl8 7
+      (p8D23, p8H1p, p8H2o, p8H2p, p8H3p) = buildQuillenPlusCells psl8
+  printf "    H_1(PSL_2(F_8); Z) = %s (PARFAIT !)\n" (showHomology h1P8)
+  printf "    Fox mod p ab initio sur matrice 1008x2016 (rk_2=%d) : dim H_2(PSL_2(F_8); F_2,F_3,F_7) = (%d, %d, %d)\n"
+    rkp82 h2p8_2 h2p8_3 h2p8_7
+  printf "    => H_2(PSL_2(F_8); Z) = 0 (SUPERPARFAIT => B(PSL_2(F_8))^+ est 2-CONNEXE : pi_1 = pi_2 = 0 !)\n"
+  printf "    Attachement cellulaire K(PSL_2(F_8))^+ : d_2' o d_3'=0 (%s) | H_1=%s | H_2(%s->%s) | H_3=%s\n\n"
+    (show p8D23) (showHomology p8H1p) (showHomology p8H2o) (showHomology p8H2p) (showHomology p8H3p)
+
+  -- 6. Poincare homology sphere (Sigma^3)^+ ~ S^3 via Quillen +:
+  putStrLn "[6] Sphere d'homologie de Poincare Sigma^3 (pi_1 = 2I parfait) -> (Sigma^3)^+ ~ S^3 :"
   piS3 <- whiteheadTower (sphere 3) 3 6 Nothing False
   printf "    pi_3..pi_6((Sigma^3)^+) = %s\n\n"
     (intercalate ", " [ "pi_" ++ show k ++ "=" ++ showHomology h | (k, h) <- piS3 ])

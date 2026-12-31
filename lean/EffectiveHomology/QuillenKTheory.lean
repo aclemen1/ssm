@@ -147,14 +147,24 @@ private def buildD2Plus (M : List (List Int)) : List (List Int) :=
 private def buildD3Plus (R : List (List Int)) : List (List Int) :=
   R.map (fun row => row.map (fun x => -x)) ++ idMat2
 
-/-- Certificat noyau pur (`decide`) : `M * R = I_2` et `d_2^+ * d_3^+ = 0` pour A_5, 2I = SL_2(F_5) et GL_3(F_2) ! -/
+def matAbA6 : List (List Int) := [[2, 0, 5, 5], [0, 4, 5, 10]]
+def rA6 : List (List Int) := [[-2, 0], [0, -1], [2, -1], [-1, 1]]
+
+def matAbPSL2F8 : List (List Int) := [[7, 0, 3, 22], [0, 2, 3, 6]]
+def rPSL2F8 : List (List Int) := [[1, -3], [3, -10], [-2, 7], [0, 0]]
+
+/-- Certificat noyau pur (`decide`) : `M * R = I_2` et `d_2^+ * d_3^+ = 0` pour A_5, 2I, GL_3(F_2), A_6 et PSL_2(F_8) ! -/
 theorem cert_cellular_quillen_plus_A5_2I_GL3F2 :
     (matMul2x3 matAbA5 rA5 == idMat2) ∧
     (matMul2x3 matAb2I r2I == idMat2) ∧
     (matMul2x3 matAbGL3F2 rGL3F2 == idMat2) ∧
+    (matMul2x3 matAbA6 rA6 == idMat2) ∧
+    (matMul2x3 matAbPSL2F8 rPSL2F8 == idMat2) ∧
     (matMul2x3 (buildD2Plus matAbA5) (buildD3Plus rA5) == [[0, 0], [0, 0]]) ∧
     (matMul2x3 (buildD2Plus matAb2I) (buildD3Plus r2I) == [[0, 0], [0, 0]]) ∧
-    (matMul2x3 (buildD2Plus matAbGL3F2) (buildD3Plus rGL3F2) == [[0, 0], [0, 0]]) := by
+    (matMul2x3 (buildD2Plus matAbGL3F2) (buildD3Plus rGL3F2) == [[0, 0], [0, 0]]) ∧
+    (matMul2x3 (buildD2Plus matAbA6) (buildD3Plus rA6) == [[0, 0], [0, 0]]) ∧
+    (matMul2x3 (buildD2Plus matAbPSL2F8) (buildD3Plus rPSL2F8) == [[0, 0], [0, 0]]) := by
   decide
 
 end EffectiveHomology.QuillenKTheory

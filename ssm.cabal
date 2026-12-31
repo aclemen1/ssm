@@ -30,6 +30,7 @@ library
     SSM.HigherGroupAnomaly
     SSM.UniversalCore
     SSM.UniversalInstances
+    SSM.UniversalDiscoveries
   hs-source-dirs:   src
   default-language: GHC2021
   ghc-options:      -O2 -Wall -Wno-name-shadowing -Wno-x-partial -Wno-incomplete-uni-patterns
