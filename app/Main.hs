@@ -20,6 +20,7 @@ import SSM.Postnikov
 import SSM.QuillenPlus
 import SSM.SNF
 import SSM.Simplicial
+import SSM.UniversalInstances
 import SSM.Whitehead
 import System.Environment (getArgs)
 import System.IO (BufferMode (LineBuffering), hSetBuffering, stdout)
@@ -110,6 +111,7 @@ usage = putStr $ unlines
   , "  ssm-hs quillen-plus                  -- Quillen +, Fox calculus on A_5 & GL_3(F_2)"
   , "  ssm-hs higher-groups [--cert <out>]  -- 2-group & 3-group Spin anomalies (Postnikov+AHSS)"
   , "  ssm-hs unified-bench -- re-run all core SSM benchmarks inside FullStackM + FreeEff"
+  , "  ssm-hs universal-instances -- run all 4 non-abelian instances (Groups/Dehn, Konig, Metric, Grobner)"
   , "  ssm-hs certs     -- regenerate all 8 Lean 4 certificates in ../lean/"
   ]
 
@@ -396,6 +398,8 @@ main = do
       runHigherGroupDemo (Just fp)
     ["unified-bench"] ->
       runUnifiedBench
+    ["universal-instances"] ->
+      runUniversalInstances
 
     ["bench"] -> runBench
     []        -> runBench
