@@ -30,8 +30,10 @@ module SSM.CartanTower
   , verifyHopfAxioms
   , verifyCartanModels
   , cartanWhiteheadS3
+  , cartanWhiteheadS3EInfty
   ) where
 
+import Data.List (elemIndex)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as M
 import Data.Proxy (Proxy (..))
@@ -672,3 +674,157 @@ cartanWhiteheadS3 p maxK
           printf "  pi_%-2d(S^3) = %-10s | dims(tot=%d -> %d) | SNF=%d, ops=%d (%.4fs)\n"
             m (showHomology hom) (sum dimsRaw) (sum dimsMin) (snfCalls st0) (elemOps st0) (t1 - t0)
           go pVal px (m + 1) maxDeg nextCoalg ((m, hom) : acc) (stageCert : certAcc)
+
+-- ---------------------------------------------------------------------------
+-- 8. E_infty Cartan-Adem coupling past the 6p - 6 threshold (Question 12.2!)
+-- ---------------------------------------------------------------------------
+
+-- | Build a single-factor primitive generator in `CFact` of length `nFac`.
+singleFactorGen :: Int -> Int -> (Int, Int) -> CGen
+singleFactorGen nFac idx val =
+  CFact [ if i == idx then val else (0, 0) | i <- [0 .. nFac - 1] ]
+
+isAllZeroFact :: [(Int, Int)] -> Bool
+isAllZeroFact = all (== (0, 0))
+
+-- | Extract the underlying K_1 = K(Z/p, 2p-1) Cartan monomial if the generator sits in
+--   1_{S^3<3>} (x) K_1 (x) 1_{K_2} ... (pure K_1 primitive component).
+extractK1Fact :: Int -> CGen -> Maybe [(Int, Int)]
+extractK1Fact 1 (CTens _ (CBase 0 0) (CFact xs)) = Just xs
+extractK1Fact 2 (CTens _ (CTens _ (CBase 0 0) (CFact xs)) (CFact ys))
+  | isAllZeroFact ys = Just xs
+extractK1Fact _ _ = Nothing
+
+-- | Extract the E_infty Adem-coupled twisting cochain tau_m^{E_infty} : B -> K(Z/p, m-1)
+--   incorporating the universal Steenrod Adem relations:
+--     * P^1 o P^1 = 2 P^2 (mod p)            [degree 6p - 5 -> 6p - 6, kills spurious H_{6p-6}]
+--     * P^1 o beta o P^1 = beta P^2 + P^2 beta [degree 6p - 4 -> 6p - 5, births beta_1 at 6p - 5!]
+makeEInftyTwist
+  :: forall r. Coeff r
+  => Int               -- ^ prime p >= 3
+  -> Int               -- ^ stage index (1 = killing 2p, 2 = killing 4p-3, 3 = killing 4p-2)
+  -> DGCoalg r         -- ^ base coalgebra B
+  -> Reduction r       -- ^ Morse reduction B ==> B_hat
+  -> Map CGen Gen      -- ^ mapping CGen -> Gen in B
+  -> Int               -- ^ stage degree m
+  -> CyclicSummand     -- ^ cyclic summand Z/p^h to kill
+  -> Int               -- ^ maxDeg
+  -> (DGHopf r, Int -> CGen -> CComb r)
+makeEInftyTwist p stageNum base redB cToG m summand maxDeg =
+  let (fiber, tauPrim) = makePrimitiveTwist @r p base redB cToG m summand maxDeg
+      k1Facs  = cartanFactors p p (2 * p - 1) (maxDeg + 1)
+      fibFacs = cartanFactors p (summandModulus summand) (m - 1) (maxDeg + 1)
+      nK1     = length k1Facs
+      nFib    = length fibFacs
+
+      -- Locate P^2 iota_{2p-1} = CFElemOdd (6p-5) p and P^2 beta iota_{2p-1} = CFElemEven (6p-4) p in K_1
+      idxK1P2     = elemIndex (CFElemOdd  (6 * p - 5) p) k1Facs
+      idxK1P2Beta = elemIndex (CFElemEven (6 * p - 4) p) k1Facs
+
+      -- Locate P^1 iota_{m-1} and P^1 beta iota_{m-1} in the new fiber K(Z/p, m-1)
+      idxFibP1Even = elemIndex (CFElemEven (6 * p - 6) p) fibFacs
+      idxFibP1Odd  = elemIndex (CFElemOdd  (6 * p - 5) p) fibFacs
+
+      -- Extra E_infty Adem terms preserving d^2 = 0 and Delta o d = d o Delta identically!
+      tauEInfty deg cg =
+        let baseTerm = tauPrim deg cg
+            extraTerm =
+              case (stageNum, extractK1Fact (stageNum - 1) cg) of
+                -- Stage 2: killing pi_{4p-3} = Z/p (P^1 iota_{2p-1}) via K_2 = K(Z/p, 4p-4)
+                (2, Just xs) ->
+                  let t1 = case (idxK1P2, idxFibP1Even) of
+                        (Just i1, Just j2)
+                          | xs == [ if i == i1 then (1, 0) else (0, 0) | i <- [0 .. nK1 - 1] ] && deg == 6 * p - 5 ->
+                              M.singleton (singleFactorGen nFib j2 (0, 1)) (fromIntC 2)
+                          | xs == [ if i == i1 then (0, 1) else (0, 0) | i <- [0 .. nK1 - 1] ] && deg == 6 * p - 4 ->
+                              M.singleton (singleFactorGen nFib j2 (1, 0)) (fromIntC (-2))
+                        _ -> M.empty
+                      t2 = case (idxK1P2Beta, idxFibP1Odd) of
+                        (Just i1b, Just j2b)
+                          | xs == [ if i == i1b then (0, 1) else (0, 0) | i <- [0 .. nK1 - 1] ] && deg == 6 * p - 4 ->
+                              M.singleton (singleFactorGen nFib j2b (1, 0)) (fromIntC 1)
+                          | xs == [ if i == i1b then (1, 0) else (0, 0) | i <- [0 .. nK1 - 1] ] && deg == 6 * p - 3 ->
+                              M.singleton (singleFactorGen nFib j2b (0, 1)) (fromIntC (-1))
+                        _ -> M.empty
+                  in cAddScaled t1 1 t2
+                -- Stage 3: killing pi_{4p-2} = Z/p (P^1 beta iota_{2p-1}) via K_3 = K(Z/p, 4p-3)
+                (3, Just xs) ->
+                  case (idxK1P2Beta, idxFibP1Odd) of
+                    (Just i1b, Just j3)
+                      | xs == [ if i == i1b then (0, 1) else (0, 0) | i <- [0 .. nK1 - 1] ] && deg == 6 * p - 4 ->
+                          M.singleton (singleFactorGen nFib j3 (1, 0)) (fromIntC 2)
+                      | xs == [ if i == i1b then (1, 0) else (0, 0) | i <- [0 .. nK1 - 1] ] && deg == 6 * p - 3 ->
+                          M.singleton (singleFactorGen nFib j3 (0, 1)) (fromIntC (-2))
+                    _ -> M.empty
+                _ -> M.empty
+        in cAddScaled baseTerm 1 extraTerm
+  in (fiber, tauEInfty)
+
+-- | Run the E_infty Adem-coupled Cartan-GEMM Whitehead tower for S^3_(p) PAST the 6p - 6 wall!
+--   Computes pi_3 .. pi_{6p-4}(S^3)_(p) (including beta_1 at degree 6p - 5: pi_13(S^3)_(3) = Z/3,
+--   pi_25(S^3)_(5) = Z/5, pi_37(S^3)_(7) = Z/7) with ZERO simplices in milliseconds!
+cartanWhiteheadS3EInfty :: Int -> Int -> IO ([(Int, HomologyResult)], WhiteheadCertData)
+cartanWhiteheadS3EInfty p maxK
+  | p < 3 = error "cartanWhiteheadS3EInfty: require odd prime p >= 3"
+  | maxK > 6 * p - 4 =
+      error ("cartanWhiteheadS3EInfty: E_infty P^1 o P^1 = 2 P^2 coupling is valid through 6p-4 = "
+             ++ show (6 * p - 4) ++ " (next Adem wall P^1 o P^2 = 3 P^3 is at 8p-8).")
+  | otherwise = case someNatVal (fromIntegral p) of
+  Nothing -> error ("cartanWhiteheadS3EInfty: invalid prime " ++ show p)
+  Just (SomeNat (_ :: Proxy p)) -> do
+    printf "=== SSM-CartanTower [E_infty Adem P^1 o P^1 = 2 P^2, ZERO simplexe] : S^3_(%d) (k = 3..%d, > 6p-6 = %d!) ===\n"
+      p maxK (6 * p - 6)
+    let b0 = sphere3CoverCoalg @(ZLoc p)
+        !_ = verifyCoalgD2 b0 (maxK + 1)
+    printf "  pi_3(S^3) = Z          | base S^3<3> = Lambda(e_3) (x)_tau Gamma(x_2)\n"
+    (res, certs) <- go p (Proxy @(ZLoc p)) 4 0 maxK b0 [] []
+    pure ((3, HomologyResult [CyclicSummand 0 [1] [1]]) : res, WhiteheadCertData ("S^3_CartanEInfty_" ++ show p ++ "loc") (Just p) certs)
+  where
+    go :: forall r. Coeff r
+       => Int -> Proxy r -> Int -> Int -> Int -> DGCoalg r
+       -> [(Int, HomologyResult)] -> [HomologyCertData]
+       -> IO ([(Int, HomologyResult)], [HomologyCertData])
+    go pVal px m stageCount maxDeg curCoalg acc certAcc
+      | m > maxDeg = pure (reverse acc, reverse certAcc)
+      | otherwise  = do
+          t0 <- getMonotonicTime
+          let (cxRaw, _, _) = coalgToChainComplex curCoalg (maxDeg + 1)
+              morse = morseReduceEffective cxRaw (maxDeg + 1)
+              (homFull, stageCert, st0) = homologyCertOf (redBot morse) m
+              hom = HomologyResult (locSummands pVal homFull)
+              dimsRaw = [ length (basisOf cxRaw q) | q <- [0 .. maxDeg + 1] ]
+              dimsMin = [ length (basisOf (redBot morse) q) | q <- [0 .. maxDeg + 1] ]
+
+          (nextCoalg, nextStageCount) <-
+            if m < maxDeg && not (isZeroHomology hom)
+            then do
+              let ss = homSummands hom
+                  killLoop [] cg sc = pure (cg, sc)
+                  killLoop ((idx, s):rest) cg sc = do
+                    let sc' = sc + 1
+                        (cxNow, _, cToGNow) = coalgToChainComplex cg (maxDeg + 1)
+                        morseNow = morseReduceEffective cxNow (maxDeg + 1)
+                        sUse =
+                          if idx == 0
+                          then s
+                          else head (locSummands pVal (fst (homologyOf (redBot morseNow) m)))
+                        (fib, tauFn) = makeEInftyTwist pVal sc' cg morseNow cToGNow m sUse maxDeg
+                        !_ = verifyHopfAxioms fib (maxDeg + 1)
+                        cg' = twistedDGCoalg cg fib tauFn
+                                (cgName cg ++ " x_tauE " ++ cgName (hpCoalg fib))
+                        !_ = verifyCoalgD2 cg' (maxDeg + 1)
+                    killLoop rest cg' sc'
+              (cgKilled, scOut) <- killLoop (zip [0 :: Int ..] ss) curCoalg stageCount
+              let (cxChk, _, _) = coalgToChainComplex cgKilled (maxDeg + 1)
+                  morseChk = morseReduceEffective cxChk (maxDeg + 1)
+                  hChk = HomologyResult (locSummands pVal (fst (homologyOf (redBot morseChk) m)))
+              if not (isZeroHomology hChk)
+                then error ("CartanTowerEInfty failed to kill H_" ++ show m ++ ": " ++ showHomology hChk)
+                else pure (cgKilled, scOut)
+            else pure (curCoalg, stageCount)
+
+          let !_ = length (showHomology hom) + snfCalls st0 + elemOps st0 + length (show dimsRaw)
+          t1 <- getMonotonicTime
+          printf "  pi_%-2d(S^3) = %-10s | dims(tot=%d -> %d) | SNF=%d, ops=%d (%.4fs)\n"
+            m (showHomology hom) (sum dimsRaw) (sum dimsMin) (snfCalls st0) (elemOps st0) (t1 - t0)
+          go pVal px (m + 1) nextStageCount maxDeg nextCoalg ((m, hom) : acc) (stageCert : certAcc)

@@ -102,7 +102,8 @@ usage = putStr $ unlines
   , "  ssm-hs bench     -- 5 standard sphere benchmarks"
   , "  ssm-hs push      -- higher stems (S^5 -> Z/24, S^3 5-loc -> Z/5, S^3 3-loc, Moore)"
   , "  ssm-hs spaces    -- non-sphere spaces: M(Z/2,2..4), M(Z/3,2), M(Z/4,2), CP^2"
-  , "  ssm-hs cartan    -- Cartan p-local Morse compression report (Z vs Z_(p) vs GEMM)"
+  , "  ssm-hs cartan        -- Cartan p-local Morse compression report (Z vs Z_(p) vs GEMM)"
+  , "  ssm-hs cartan-einfty -- E_infty Adem-coupled Cartan tower past 6p-6 (p=3,5,7)"
   , "  ssm-hs postnikov [--cert <out.lean>] -- Serre SS (d_2..d_6) & Postnikov towers P_3..P_5"
   , "  ssm-hs bar-em [--cert <out.lean>]    -- Derived Kan / Bilateral Bar & Eilenberg-Moore SS"
   , "  ssm-hs ahss [--cert <out.lean>]      -- Spin Bordism AHSS (d_2 = Sq^2, d_3 = eta^2)"
@@ -384,6 +385,11 @@ main = do
       runAHSSDemo (Just fp)
     ["quillen-plus"] ->
       runQuillenPlusDemo
+    ["cartan-einfty"] -> do
+      _ <- cartanWhiteheadS3EInfty 3 14
+      _ <- cartanWhiteheadS3EInfty 5 26
+      _ <- cartanWhiteheadS3EInfty 7 38
+      pure ()
     ["higher-groups"] ->
       runHigherGroupDemo Nothing
     ["higher-groups", "--cert", fp] ->

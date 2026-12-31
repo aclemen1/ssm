@@ -122,4 +122,39 @@ theorem cert_GL3F2_perfect_K1F2_zero :
      det3 == 1 || det3 == -1) = true := by
   decide
 
+/-! ### 4. Certification noyau pur de l'attachement cellulaire K(P)^+ (Question 12.3) -/
+
+/--
+  Pour tout groupe parfait de presentation 2-complexe K(P) avec jacobien augmente M (d × m)
+  et inverse a droite R (m × d, M * R = I_d) fourni par SNF, l'attachement de d 2-cellules
+  le long des 1-cellules (tuant π_1(K(P)) = G) et de d 3-cellules compensatoires a pour
+  matrices de bord :
+    d_2^+ = [ M | I_d ]  (d × (m + d))
+    d_3^+ = [ -R ; I_d ] ((m + d) × d).
+  On certifie par noyau pur (`decide`) que d_2^+ * d_3^+ = 0 pour A_5, 2I = SL_2(F_5), et GL_3(F_2) !
+-/
+def matAb2I : List (List Int) := [[2, -3], [-3, 5]]
+
+def rA5 : List (List Int) := [[-7, -5], [-5, -3], [3, 2]]
+def r2I : List (List Int) := [[5, 3], [3, 2]]
+def rGL3F2 : List (List Int) := [[-10, -14], [-7, -9], [3, 4], [0, 0]]
+
+private def idMat2 : List (List Int) := [[1, 0], [0, 1]]
+
+private def buildD2Plus (M : List (List Int)) : List (List Int) :=
+  (M.zip idMat2).map fun (rowM, rowI) => rowM ++ rowI
+
+private def buildD3Plus (R : List (List Int)) : List (List Int) :=
+  R.map (fun row => row.map (fun x => -x)) ++ idMat2
+
+/-- Certificat noyau pur (`decide`) : `M * R = I_2` et `d_2^+ * d_3^+ = 0` pour A_5, 2I = SL_2(F_5) et GL_3(F_2) ! -/
+theorem cert_cellular_quillen_plus_A5_2I_GL3F2 :
+    (matMul2x3 matAbA5 rA5 == idMat2) ∧
+    (matMul2x3 matAb2I r2I == idMat2) ∧
+    (matMul2x3 matAbGL3F2 rGL3F2 == idMat2) ∧
+    (matMul2x3 (buildD2Plus matAbA5) (buildD3Plus rA5) == [[0, 0], [0, 0]]) ∧
+    (matMul2x3 (buildD2Plus matAb2I) (buildD3Plus r2I) == [[0, 0], [0, 0]]) ∧
+    (matMul2x3 (buildD2Plus matAbGL3F2) (buildD3Plus rGL3F2) == [[0, 0], [0, 0]]) := by
+  decide
+
 end EffectiveHomology.QuillenKTheory

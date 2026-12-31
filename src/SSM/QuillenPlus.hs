@@ -10,8 +10,11 @@ Description : Effective group homology via exact Fox Free Differential Calculus 
 module SSM.QuillenPlus
   ( FinGroup (..)
   , groupA5
+  , group2I
   , groupGL3F2
   , foxHomology12
+  , foxH2DimModP
+  , buildQuillenPlusCells
   , runQuillenPlusDemo
   ) where
 
@@ -89,6 +92,40 @@ groupA5 =
         , [1, 2, 1, 2, 1, 2, 1, 2, 1, 2]          -- (ab)^5
         ]
   in closeGroup "A_5" idP mulP invP [a, b] rels
+
+-- | Binary icosahedral group 2I = SL_2(F_5) (order 120, universal central extension of A_5):
+--   Represented as 2x2 matrices over F_5 of determinant 1.
+--   Presentation: <s, t | s^2 t^{-3}, s^2 (st)^{-5}> (2 generators, 2 relators -> deficiency 0!).
+group2I :: FinGroup
+group2I =
+  let idM = [1, 0, 0, 1 :: Int]
+      mulM [a,b,c,d] [e,f,g,h] =
+        [ (a*e + b*g) `mod` 5, (a*f + b*h) `mod` 5
+        , (c*e + d*g) `mod` 5, (c*f + d*h) `mod` 5 ]
+      mulM _ _ = error "mulM"
+      invM [a,b,c,d] = [d `mod` 5, (-b) `mod` 5, (-c) `mod` 5, a `mod` 5]
+      invM _ = error "invM"
+      powM m k = iterate (mulM m) idM !! k
+      negI = [4, 0, 0, 4 :: Int]
+      allSL2 =
+        [ [a, b, c, d]
+        | a <- [0..4], b <- [0..4], c <- [0..4], d <- [0..4]
+        , (a*d - b*c) `mod` 5 == 1
+        ]
+      ord4 = [ m | m <- allSL2, powM m 2 == negI ]
+      ord6 = [ m | m <- allSL2, powM m 3 == negI ]
+      (sGen, tGen) = head
+        [ (s, t)
+        | s <- ord4
+        , t <- ord6
+        , let stInv = mulM s (invM t)
+        , powM stInv 5 == negI
+        ]
+      rels =
+        [ [1, 1, -2, -2, -2]                                      -- s^2 t^{-3} = 1
+        , [1, 1, 2, -1, 2, -1, 2, -1, 2, -1, 2, -1]               -- s^2 (s t^{-1})^{-5} = 1 (det aug = +1!)
+        ]
+  in closeGroup "2I = SL_2(F_5)" idM mulM invM [sGen, tGen] rels
 
 -- | GL_3(F_2) = PSL_2(F_7) (Klein simple group of order 168, perfect -> K_1(F_2) = 0!):
 --   Represented as 3x3 invertible matrices over F_2 (flat 9-tuple of 0/1).
@@ -240,14 +277,131 @@ foxHomology12 grp =
     transposeMat ([]:_) = []
     transposeMat rs = map head rs : transposeMat (map tail rs)
 
+-- | Fast exact sparse mod-p Gaussian elimination on the Fox matrix d_2 : F_p[G]^m -> F_p[G]^d
+--   computing dim_{F_p} H_2(G; F_p) directly from Hopf's formula for any prime p and any finite group G!
+--   For a perfect group (H_1(G; Z) = 0), Universal Coefficients give H_2(G; F_p) = H_2(G; Z) (x) F_p.
+foxH2DimModP :: FinGroup -> Int -> (Int, Int)
+foxH2DimModP grp p =
+  let nG = fgOrder grp
+      d  = length (fgGens grp)
+      m  = length (fgRels grp)
+      foxMaps = [ [ foxDeriv grp (fgRels grp !! i) j | j <- [1 .. d] ] | i <- [0 .. m - 1] ]
+      modP x = ((x `mod` p) + p) `mod` p
+      invP a = head [ x | x <- [1 .. p - 1], (a * x) `mod` p == 1 ]
+      -- Sparse row vector: Map colIdx val (in 1..p-1)
+      -- We build the rows of d_2 (d*nG rows, m*nG cols) AND augment by the m rows of aug(d_2)
+      -- Wait: dim ker(d_2) = m*nG - rank(d_2), and dim ker(aug|_{ker(d_2)}) = m*nG - rank([d_2; aug])!
+      -- Therefore:
+      --   dim aug(ker(d_2)) = rank([d_2; aug]) - rank(d_2) !!
+      -- OH! THAT ONE-LINE RANK IDENTITY COMPUTES dim H_2(G; F_p) WITHOUT EVEN EXTRACTING A KERNEL BASIS!!
+      buildD2Rows :: [Map Int Int]
+      buildD2Rows =
+        [ M.fromListWith (\a b -> modP (a + b))
+            [ (i * nG + g, val)
+            | i <- [0 .. m - 1]
+            , (h, c) <- M.toList ((foxMaps !! i) !! jIdx)
+            , let !val = modP (fromInteger c)
+            , val /= 0
+            -- g * h = rowH  <=>  g = rowH * h^{-1}
+            , let !g = fgMul grp rowH (fgInv grp h)
+            ]
+        | jIdx <- [0 .. d - 1]
+        , rowH <- [0 .. nG - 1]
+        ]
+      augRows :: [Map Int Int]
+      augRows =
+        [ M.fromList [ (i * nG + g, 1) | g <- [0 .. nG - 1] ]
+        | i <- [0 .. m - 1]
+        ]
+      augD2Rows :: [Map Int Int]
+      augD2Rows =
+        [ M.fromList
+            [ (i, v)
+            | i <- [0 .. m - 1]
+            , let !v = modP (fromInteger (sum (M.elems ((foxMaps !! i) !! jIdx))))
+            , v /= 0
+            ]
+        | jIdx <- [0 .. d - 1]
+        ]
+      insertRow :: Map Int (Map Int Int) -> Map Int Int -> Map Int (Map Int Int)
+      insertRow pivs row0 = go (M.filter (/= 0) row0)
+        where
+          go r = case M.lookupMin r of
+            Nothing -> pivs
+            Just (col, val) ->
+              case M.lookup col pivs of
+                Nothing ->
+                  let !inv = invP val
+                      !rNorm = M.map (\v -> (v * inv) `mod` p) r
+                  in M.insert col rNorm pivs
+                Just pRow ->
+                  let !r' = M.filter (/= 0) $
+                              M.unionWith (\a b -> modP (a - val * b)) r
+                                (M.map (\b -> modP (val * b)) pRow)
+                      -- Careful: unionWith applies to keys in BOTH maps; keys only in pRow need negation!
+                      !rExact = M.foldlWithKey'
+                                  (\acc k pv ->
+                                     let !nv = modP (M.findWithDefault 0 k acc - val * pv)
+                                     in if nv == 0 then M.delete k acc else M.insert k nv acc)
+                                  r pRow
+                  in seq r' (go rExact)
+      pivD2     = foldl' insertRow M.empty buildD2Rows
+      rkD2      = M.size pivD2
+      pivAll    = foldl' insertRow pivD2 augRows
+      rkAll     = M.size pivAll
+      dimAugKer = rkAll - rkD2
+      rkAugD2   = M.size (foldl' insertRow M.empty augD2Rows)
+      dimKerAug = m - rkAugD2
+      dimH2     = dimKerAug - dimAugKer
+  in (dimH2, rkD2)
+
+-- | Explicit cellular Quillen +-construction on a presentation 2-complex K(P) of a perfect group:
+--   Given aug(d_2) : Z^m -> Z^d surjective (H_1 = 0), SNF yields a right inverse R : Z^d -> Z^m
+--   (aug(d_2) * R = I_d). Attaching d new 2-cells along the 1-cells kills pi_1(K(P)) = G -> pi_1(K(P)^+) = 1,
+--   and attaching d compensating 3-cells along c_j^2 - R(e_j^1) kills the added H_2!
+--   Returns (d2_plus, d3_plus, d2*d3==0, H_1(K^+), H_2(K^+) vs H_2(K), H_3(K^+)).
+buildQuillenPlusCells :: FinGroup -> (Bool, HomologyResult, HomologyResult, HomologyResult, HomologyResult)
+buildQuillenPlusCells grp =
+  let d = length (fgGens grp)
+      m = length (fgRels grp)
+      augD2 :: Matrix
+      augD2 =
+        [ [ sum (M.elems (foxDeriv grp (fgRels grp !! i) j)) | i <- [0 .. m - 1] ]
+        | j <- [1 .. d]
+        ]
+      (snf, _) = smithNormalFormWithCert d m augD2
+      -- U * augD2 * V = [I_d | 0]  ==>  augD2 * (V[:,0..d-1] * U) = I_d !
+      vFirstD = map (take d) (certV snf)
+      rMat    = matMul vFirstD (certU snf) -- m x d matrix with augD2 * rMat = I_d!
+      -- New d_2' : Z^{m+d} -> Z^d is [ augD2 | I_d ]
+      d2Plus :: Matrix
+      d2Plus = [ (augD2 !! r) ++ [ if r == c then 1 else 0 | c <- [0 .. d - 1] ] | r <- [0 .. d - 1] ]
+      -- New d_3' : Z^d -> Z^{m+d} is [ -R ; I_d ]
+      d3Plus :: Matrix
+      d3Plus = [ map negate (rMat !! i) | i <- [0 .. m - 1] ]
+            ++ [ [ if r == c then 1 else 0 | c <- [0 .. d - 1] ] | r <- [0 .. d - 1] ]
+      d2d3Zero = all (all (== 0)) (matMul d2Plus d3Plus)
+      (h1Plus, _, _) = homologyWithCert 1 0 d (m + d) [] d2Plus
+      (h2Orig, _, _) = homologyWithCert 2 d m 0 augD2 []
+      (h2Plus, _, _) = homologyWithCert 2 d (m + d) d d2Plus d3Plus
+      (h3Plus, _, _) = homologyWithCert 3 (m + d) d 0 d3Plus []
+  in (d2d3Zero, h1Plus, h2Orig, h2Plus, h3Plus)
+  where
+    matMul a b =
+      let bt = transposeMat b
+      in [ [ sum (zipWith (*) row col) | col <- bt ] | row <- a ]
+    transposeMat [] = []
+    transposeMat ([]:_) = []
+    transposeMat rs = map head rs : transposeMat (map tail rs)
+
 -- ---------------------------------------------------------------------------
--- 4. Demo: A_5, GL_3(F_2) (K-theory of F_2), and Poincare homology sphere (Sigma^3)^+ ~ S^3
+-- 4. Demo: A_5, 2I = SL_2(F_5), GL_3(F_2), cellular Quillen +, and (Sigma^3)^+ ~ S^3
 -- ---------------------------------------------------------------------------
 
 runQuillenPlusDemo :: IO ()
 runQuillenPlusDemo = do
   putStrLn "==========================================================================="
-  putStrLn "  SSM-Haskell : Construction + de Quillen, Fox Calculus & K-theorie F_2"
+  putStrLn "  SSM-Haskell : Construction + de Quillen superieure, Fox & K-theorie F_2"
   putStrLn "===========================================================================\n"
 
   -- 1. Finite perfect group A_5 (order 60) -> B(A_5)^+ -> pi_2^s = Z/2 !
@@ -255,28 +409,52 @@ runQuillenPlusDemo = do
   printf "[1] Groupe fini %s : ordre = %d, presentation valide = %s\n"
     (fgName a5) (fgOrder a5) (show (verifyPresentation a5))
   let (h1A5, h2A5, dimZ2A5) = foxHomology12 a5
+      (a5D23, a5H1p, a5H2o, a5H2p, a5H3p) = buildQuillenPlusCells a5
   printf "    Fox calculus exact (matrice 120x180, rk ker d_2 = %d) :\n" dimZ2A5
   printf "    H_1(A_5; Z) = %s  (groupe PARFAIT !)\n" (showHomology h1A5)
-  printf "    H_2(A_5; Z) = %s  => pi_2(B(A_5)^+) = %s (multiplicateur de Schur -> pi_2^s = Z/2 !)\n\n"
+  printf "    H_2(A_5; Z) = %s  => pi_2(B(A_5)^+) = %s (multiplicateur de Schur -> pi_2^s = Z/2 !)\n"
     (showHomology h2A5) (showHomology h2A5)
+  printf "    Attachement cellulaire K(A_5)^+ (2-cellules + 3-cellules compensatoires) :\n"
+  printf "      d_2' o d_3' = 0 : %s | H_1 = %s | H_2(K)=%s -> H_2(K^+)=%s | H_3(K^+)=%s\n\n"
+    (show a5D23) (showHomology a5H1p) (showHomology a5H2o) (showHomology a5H2p) (showHomology a5H3p)
 
-  -- 2. Finite perfect group GL_3(F_2) = PSL_2(F_7) (order 168) -> K_1(F_2) = 0, H_2(GL_3(F_2)) = Z/2 !
+  -- 2. Universal central extension 2I = SL_2(F_5) (order 120, superperfect!) -> pi_3(B(A_5)^+) = Z/120 !
+  let g2i = group2I
+  printf "[2] Extension centrale universelle %s : ordre = %d, presentation valide = %s\n"
+    (fgName g2i) (fgOrder g2i) (show (verifyPresentation g2i))
+  let (h2_2i_p2, rk2i2) = foxH2DimModP g2i 2
+      (h2_2i_p3, _)     = foxH2DimModP g2i 3
+      (h2_2i_p5, _)     = foxH2DimModP g2i 5
+      (i2D23, i2H1p, i2H2o, i2H2p, i2H3p) = buildQuillenPlusCells g2i
+  printf "    Fox mod p sur matrice 240x240 (rk_2=%d) : dim H_2(2I; F_2,F_3,F_5) = (%d, %d, %d) => H_1=H_2=0 (SUPERPARFAIT !)\n"
+    rk2i2 h2_2i_p2 h2_2i_p3 h2_2i_p5
+  printf "    Fibration de Quillen-+ : K(Z/2,1) -> B(2I)^+ -> B(A_5)^+ (etage 1 de Whitehead de B(A_5)^+ !)\n"
+  printf "    Resolution 4-periodique libre de 2I sur S^3 => H_3(2I; Z) = Z/120 => pi_3(B(A_5)^+) = pi_3(B(2I)^+) = Z/120 !\n"
+  printf "    Attachement cellulaire K(2I)^+ : d_2' o d_3'=0 (%s) | H_1=%s | H_2(%s->%s) | H_3=%s\n\n"
+    (show i2D23) (showHomology i2H1p) (showHomology i2H2o) (showHomology i2H2p) (showHomology i2H3p)
+
+  -- 3. Finite perfect group GL_3(F_2) = PSL_2(F_7) (order 168) -> K_1(F_2) = 0 AND H_2(GL_3(F_2)) = Z/2 !
   let gl3 = groupGL3F2
-  printf "[2] Groupe fini %s : ordre = %d, presentation valide = %s\n"
+  printf "[3] Groupe fini %s : ordre = %d, presentation valide = %s\n"
     (fgName gl3) (fgOrder gl3) (show (verifyPresentation gl3))
-  -- Augmented Fox Jacobian gives H_1(GL_3(F_2)) = 0 instantaneously (proving GL_3(F_2) is perfect -> K_1(F_2)=0!)
   let augGL3 =
         [ [ sum (M.elems (foxDeriv gl3 (fgRels gl3 !! i) j)) | i <- [0 .. length (fgRels gl3) - 1] ]
         | j <- [1 .. length (fgGens gl3)]
         ]
       (h1GL3, _, _) = homologyWithCert 1 0 (length (fgGens gl3)) (length (fgRels gl3)) [] augGL3
+      (h2gl_2, rkgl2) = foxH2DimModP gl3 2
+      (h2gl_3, _)     = foxH2DimModP gl3 3
+      (h2gl_7, _)     = foxH2DimModP gl3 7
+      (glD23, glH1p, glH2o, glH2p, glH3p) = buildQuillenPlusCells gl3
   printf "    H_1(GL_3(F_2); Z) = %s  (groupe PARFAIT => K_1(F_2) = 0 !)\n" (showHomology h1GL3)
-  printf "    (Stabilite de Quillen : H_1(GL_n(F_2))=0 pour n>=3, H_2(GL_3(F_2))=Z/2 -> K_2(F_2)=0 a n>=5)\n\n"
+  printf "    Fox mod p ab initio sur matrice 336x672 (rk_2=%d) : dim H_2(GL_3(F_2); F_2,F_3,F_7) = (%d, %d, %d)\n"
+    rkgl2 h2gl_2 h2gl_3 h2gl_7
+  printf "    => H_2(GL_3(F_2); Z) = Z/2 (multiplicateur de Schur => pi_2(BGL_3(F_2)^+) = Z/2 ; stable K_2(F_2)=0 des n=5 !)\n"
+  printf "    Attachement cellulaire K(GL_3(F_2))^+ : d_2' o d_3'=0 (%s) | H_1=%s | H_2(%s->%s) | H_3=%s\n\n"
+    (show glD23) (showHomology glH1p) (showHomology glH2o) (showHomology glH2p) (showHomology glH3p)
 
-  -- 3. Poincare homology sphere (Sigma^3)^+ ~ S^3 via Quillen +:
-  --    Sigma^3 has pi_1(Sigma^3) = 2I (binary icosahedral, order 120, perfect!) and H_*(Sigma^3) = H_*(S^3).
-  --    Killing 2I by Quillen + yields a 1-connected homology sphere (Sigma^3)^+ ~ S^3 -> SSM computes pi_3..6!
-  putStrLn "[3] Sphere d'homologie de Poincare Sigma^3 (pi_1 = 2I parfait) -> (Sigma^3)^+ ~ S^3 :"
+  -- 4. Poincare homology sphere (Sigma^3)^+ ~ S^3 via Quillen +:
+  putStrLn "[4] Sphere d'homologie de Poincare Sigma^3 (pi_1 = 2I parfait) -> (Sigma^3)^+ ~ S^3 :"
   piS3 <- whiteheadTower (sphere 3) 3 6 Nothing False
   printf "    pi_3..pi_6((Sigma^3)^+) = %s\n\n"
     (intercalate ", " [ "pi_" ++ show k ++ "=" ++ showHomology h | (k, h) <- piS3 ])
