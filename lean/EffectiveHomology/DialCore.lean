@@ -403,4 +403,14 @@ theorem cert_affine_poly_noncomm :
   change ((2, 2) : Nat × Nat) = (2, 1) at h
   cases h
 
+/-! ### 5. Canonical Short Names (`Core`, `trivCore`, `CoreHom`, `CoreTwoCell`, `CoreAdjunction`) -/
+
+abbrev Core           := DialCore
+abbrev trivCore       := trivDialCore
+abbrev canonicalCore  := canonicalDialCore
+abbrev quantCore      := quantDialCore
+abbrev CoreHom        := DialCoreHom
+abbrev CoreTwoCell {K₁ K₂ : Core} (F G : CoreHom K₁ K₂) := DialCoreTwoCell F G
+abbrev CoreAdjunction := DialCoreAdjunction
+
 end EffectiveHomology.DialCore
