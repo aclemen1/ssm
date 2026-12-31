@@ -411,6 +411,26 @@ main = do
       runStillmanAndMcKinsey Nothing
     ["stillman-mckinsey", "--cert", fp] ->
       runStillmanAndMcKinsey (Just fp)
+    ["thesis-bridge"] -> do
+      putStrLn "======================================================================"
+      putStrLn "BRIDGE TO ALAIN CLEMENT'S 2002 PHD THESIS (Appendix C & Odd Primes)"
+      putStrLn "Integral Homology H_*(K(Z/p^s, 2); Z) via Zero-Simplex CartanBar"
+      putStrLn "======================================================================"
+      mapM_ (\(lbl, m, maxD) -> do
+        let cb  = cartanBarComplex @Int m
+            red = morseReduceEffective cb (maxD + 1)
+            bot = redBot red
+            hs  = [ (q, showHomology (fst (homologyOf bot q))) | q <- [1 .. maxD] ]
+        printf "\n  * %s (deg 1..%d, Morse dims=%s):\n"
+               lbl maxD (show [ length (basisOf bot q) | q <- [0 .. maxD + 1] ])
+        printf "      %s\n" (unwords [ "H_" ++ show q ++ "=" ++ s | (q, s) <- hs, s /= "0" ])
+        ) [ ("K(Z/2, 2) [Thesis App. C]",   2, 8)
+          , ("K(Z/4, 2) [Thesis App. C]",   4, 8)
+          , ("K(Z/3, 2) [Odd-prime ext.]",  3, 8)
+          , ("K(Z/9, 2) [Odd-prime ext.]",  9, 7)
+          , ("K(Z/5, 2) [Odd-prime ext.]",  5, 10)
+          ]
+      putStrLn ""
 
     ["bench"] -> runBench
     []        -> runBench

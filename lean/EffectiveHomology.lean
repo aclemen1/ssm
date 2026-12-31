@@ -27,6 +27,7 @@ import EffectiveHomology.ComplexityHandler
 import EffectiveHomology.EilenbergZilber
 import EffectiveHomology.UniversalCore
 import EffectiveHomology.UniversalDiscoveries
+import EffectiveHomology.ThesisBridge
 import EffectiveHomology.Certificates.CertUniversalInstances
 import EffectiveHomology.Certificates.CertAutoGrobner
 import EffectiveHomology.Certificates.CertStillman
