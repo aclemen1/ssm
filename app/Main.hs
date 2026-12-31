@@ -5,12 +5,15 @@ module Main (main) where
 
 import Data.Map.Strict qualified as M
 import GHC.Clock (getMonotonicTime)
+import SSM.AHSS
+import SSM.BarEM
 import SSM.Cartan
 import SSM.CartanTower
 import SSM.Certificate
 import SSM.Chain (Gen (..), ZLoc, basisOf, homologyOf, identityReduction, morseReduceEffective, redBot, redF)
 import SSM.EMSpaces (AbSimplicialGroup (..), attachMooreToCP, changC4, cocycleToTwistingOperator, cpSpace, emCompressed, mkEMOracle, rpTruncated)
 import SSM.LambdaAlgebra
+import SSM.MonadStack
 import SSM.MotivicLambda
 import SSM.Postnikov
 import SSM.SNF
@@ -98,7 +101,10 @@ usage = putStr $ unlines
   , "  ssm-hs push      -- higher stems (S^5 -> Z/24, S^3 5-loc -> Z/5, S^3 3-loc, Moore)"
   , "  ssm-hs spaces    -- non-sphere spaces: M(Z/2,2..4), M(Z/3,2), M(Z/4,2), CP^2"
   , "  ssm-hs cartan    -- Cartan p-local Morse compression report (Z vs Z_(p) vs GEMM)"
-  , "  ssm-hs postnikov [--cert <out.lean>] -- Serre SS (d_2..d_5) & Postnikov towers"
+  , "  ssm-hs postnikov [--cert <out.lean>] -- Serre SS (d_2..d_6) & Postnikov towers P_3..P_5"
+  , "  ssm-hs bar-em [--cert <out.lean>]    -- Derived Kan / Bilateral Bar & Eilenberg-Moore SS"
+  , "  ssm-hs ahss [--cert <out.lean>]      -- Spin Bordism AHSS (d_2 = Sq^2, d_3 = eta^2)"
+  , "  ssm-hs unified-bench -- re-run all core SSM benchmarks inside FullStackM + FreeEff"
   , "  ssm-hs certs     -- regenerate all 8 Lean 4 certificates in ../lean/"
   ]
 
@@ -364,6 +370,16 @@ main = do
       runPostnikovDemo Nothing
     ["postnikov", "--cert", fp] ->
       runPostnikovDemo (Just fp)
+    ["bar-em"] ->
+      runBarEMDemo Nothing
+    ["bar-em", "--cert", fp] ->
+      runBarEMDemo (Just fp)
+    ["ahss"] ->
+      runAHSSDemo Nothing
+    ["ahss", "--cert", fp] ->
+      runAHSSDemo (Just fp)
+    ["unified-bench"] ->
+      runUnifiedBench
 
     ["bench"] -> runBench
     []        -> runBench

@@ -7,7 +7,9 @@
   - Postnikov P_3(S^2) = K(Z,2) x_{k_3} K(Z,3) (d_4)
   - Postnikov tordu P_3(3*iota_2^2) (d_4 = x3 -> H_3 = Z/3)
   - Postnikov P_4(S^3) = K(Z,3) x_{Sq^2} K(Z/2,4) (d_5)
+  - Postnikov 3 etages P_5(S^3) = P_4(S^3) x_{k_5} K(Z/2,5) (d_6)
   - Postnikov 3 etages P_4(S^2) = P_3(S^2) x_{k_4} K(Z/2,4) (d_5)
+  - Postnikov 4 etages P_5(S^2) = P_4(S^2) x_{k_5} K(Z/2,5) (d_6)
   0 sorry, 0 axiom, 0 native_decide.
 -/
 import EffectiveHomology.FilteredSpectral
@@ -125,6 +127,32 @@ theorem cert_postnikov_p4_s3_d5_2 : verifyZigZag postnikov_p4_s3_complex postnik
   decide
 
 
+/- Certificat auto-genere par SSM.Spectral (Serre(K(Z/2,5) -> P_5(S^3) -> P_4(S^3))) -/
+def postnikov_p5_s3_complex : FiniteFilteredComplex :=
+  { gens := [⟨0, 0⟩, ⟨3, 0⟩, ⟨0, 5⟩, ⟨0, 6⟩, ⟨6, 0⟩, ⟨0, 7⟩, ⟨7, 0⟩, ⟨7, 0⟩, ⟨7, 0⟩]
+    diff := [(2, 3, 2), (2, 4, 1), (3, 6, -1), (4, 6, 2)] }
+
+def postnikov_p5_s3_d1_1_cert : ZigZagCert :=
+  { page := 1
+    p := 7
+    x := [0,0,0,0,0,0,1,0,0]
+    y := [0,0,0,0,2,0,0,0,0]
+    z := [0,0,0,0,0,0,1,0,0] }
+
+theorem cert_postnikov_p5_s3_d1_1 : verifyZigZag postnikov_p5_s3_complex postnikov_p5_s3_d1_1_cert = true := by
+  decide
+
+def postnikov_p5_s3_d6_2_cert : ZigZagCert :=
+  { page := 6
+    p := 6
+    x := [0,0,0,0,1,0,0,0,0]
+    y := [0,0,1,0,0,0,0,0,0]
+    z := [0,0,0,0,1,0,0,0,0] }
+
+theorem cert_postnikov_p5_s3_d6_2 : verifyZigZag postnikov_p5_s3_complex postnikov_p5_s3_d6_2_cert = true := by
+  decide
+
+
 /- Certificat auto-genere par SSM.Spectral (Serre(K(Z/2,4) -> P_4(S^2) -> P_3(S^2))) -/
 def postnikov_p4_s2_complex : FiniteFilteredComplex :=
   { gens := [⟨0, 0⟩, ⟨2, 0⟩, ⟨0, 4⟩, ⟨0, 5⟩, ⟨5, 0⟩, ⟨0, 6⟩, ⟨2, 4⟩, ⟨6, 0⟩]
@@ -148,6 +176,32 @@ def postnikov_p4_s2_d5_2_cert : ZigZagCert :=
     z := [0,0,0,0,-1,0,0,0] }
 
 theorem cert_postnikov_p4_s2_d5_2 : verifyZigZag postnikov_p4_s2_complex postnikov_p4_s2_d5_2_cert = true := by
+  decide
+
+
+/- Certificat auto-genere par SSM.Spectral (Serre(K(Z/2,5) -> P_5(S^2) -> P_4(S^2))) -/
+def postnikov_p5_s2_complex : FiniteFilteredComplex :=
+  { gens := [⟨0, 0⟩, ⟨2, 0⟩, ⟨0, 5⟩, ⟨0, 6⟩, ⟨6, 0⟩, ⟨0, 7⟩, ⟨2, 5⟩, ⟨7, 0⟩, ⟨7, 0⟩]
+    diff := [(2, 3, 2), (2, 4, 1), (3, 7, -1), (4, 7, 2)] }
+
+def postnikov_p5_s2_d1_1_cert : ZigZagCert :=
+  { page := 1
+    p := 7
+    x := [0,0,0,0,0,0,0,1,0]
+    y := [0,0,0,0,2,0,0,0,0]
+    z := [0,0,0,0,0,0,0,1,0] }
+
+theorem cert_postnikov_p5_s2_d1_1 : verifyZigZag postnikov_p5_s2_complex postnikov_p5_s2_d1_1_cert = true := by
+  decide
+
+def postnikov_p5_s2_d6_2_cert : ZigZagCert :=
+  { page := 6
+    p := 6
+    x := [0,0,0,0,1,0,0,0,0]
+    y := [0,0,1,0,0,0,0,0,0]
+    z := [0,0,0,0,1,0,0,0,0] }
+
+theorem cert_postnikov_p5_s2_d6_2 : verifyZigZag postnikov_p5_s2_complex postnikov_p5_s2_d6_2_cert = true := by
   decide
 
 

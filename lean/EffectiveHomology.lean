@@ -18,7 +18,10 @@ import EffectiveHomology.SPTBordismCert
 import EffectiveHomology.MonadStack
 import EffectiveHomology.FilteredSpectral
 import EffectiveHomology.PostnikovEffM
+import EffectiveHomology.KanBarEM
 import EffectiveHomology.Certificates.CertSpectralPostnikov
+import EffectiveHomology.Certificates.CertBarEM
+import EffectiveHomology.Certificates.CertAHSSSpin
 import EffectiveHomology.Certificates.EndToEndS2
 import EffectiveHomology.Certificates.EndToEndS3
 import EffectiveHomology.Certificates.EndToEndS4

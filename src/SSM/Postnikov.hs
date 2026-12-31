@@ -212,12 +212,12 @@ runPostnikovDemo mCertOut = do
   printf "  pi_2..pi_4(P_3(3*iota_2^2)) = %s  (memes pi_*, mais H_3 = Z/3 vs 0 !)\n\n"
     (show [ (k, showHomology h) | (k, h) <- piP3Tw ])
 
-  -- 4. Postnikov tower P_4(S^3) = K(Z,3) x_{Sq^2 iota_3} K(Z/2,4) with extracted k_4 in H^5(K(Z,3); Z/2) = Z/2
-  let (kz3Grp, redKZ3) = emCompressed oracle 0 3 7
+  -- 4. Postnikov tower P_4(S^3) = K(Z,3) x_{Sq^2 iota_3} K(Z/2,4) up to deg 7 (exact H_6!)
+  let (kz3Grp, redKZ3) = emCompressed oracle 0 3 8
       k4S3Classes = cohomologyClasses (redBot redKZ3) 5 2
       k4S3Gen     = head k4S3Classes
   printf "[Extraction k-invariant] %s  cocycle = %s\n\n" (ccLabel k4S3Gen) (show (ccCocycle k4S3Gen))
-  let p4S3 = buildPostnikovStage oracle (abSS kz3Grp) redKZ3 4 2 (ccCocycle k4S3Gen) 1 6 "P_4(S^3)"
+  let p4S3 = buildPostnikovStage oracle (abSS kz3Grp) redKZ3 4 2 (ccCocycle k4S3Gen) 1 7 "P_4(S^3)"
       fcP4S3 = fromTensorComplex "Serre(K(Z/2,4) -> P_4(S^3) -> K(Z,3))" (redBot (psFiltered p4S3)) 6
       !_ = either error id (verifyFilteredCx fcP4S3)
       repP4S3 = computeSpectralSequence fcP4S3 6
@@ -226,11 +226,29 @@ runPostnikovDemo mCertOut = do
   printf "  pi_3..pi_5(P_4(S^3)) = %s\n\n"
     (show [ (k, showHomology h) | (k, h) <- piP4S3 ])
 
-  -- 5. 3-stage Postnikov tower P_4(S^2) = P_3(S^2) x_{k_4} K(Z/2, 4)
-  let k4S2Classes = cohomologyClasses (redBot (psCompressed p3S2)) 5 2
+  -- 4b. 3-stage Postnikov tower P_5(S^3) = P_4(S^3) x_{k_5} K(Z/2, 5) with exact Serre d_6!
+  let (h6P4S3, _) = homologyOf (redBot (psCompressed p4S3)) 6
+      k5S3Classes = cohomologyClasses (redBot (psCompressed p4S3)) 6 2
+      k5S3Gen     = head k5S3Classes
+  printf "[Extraction k_5(S^3)] H_6(P_4(S^3)) = %s | %s  cocycle = %s\n\n"
+    (showHomology h6P4S3) (ccLabel k5S3Gen) (show (ccCocycle k5S3Gen))
+  let p5S3 = buildPostnikovStage oracle (psSpace p4S3) (psCompressed p4S3) 5 2 (ccCocycle k5S3Gen) 1 7 "P_5(S^3)"
+      fcP5S3 = fromTensorComplex "Serre(K(Z/2,5) -> P_5(S^3) -> P_4(S^3))" (redBot (psFiltered p5S3)) 7
+      !_ = either error id (verifyFilteredCx fcP5S3)
+      repP5S3 = computeSpectralSequence fcP5S3 7
+  printReport repP5S3
+  let piP5S3 = whiteheadFromEffective oracle (psSpace p5S3) (psCompressed p5S3) 3 6
+  printf "  pi_3..pi_6(P_5(S^3)) = %s\n\n"
+    (show [ (k, showHomology h) | (k, h) <- piP5S3 ])
+
+  -- 5. 3-stage Postnikov tower P_4(S^2) = P_3(S^2) x_{k_4} K(Z/2, 4) up to deg 7 (exact H_6!)
+  let (kz2Grp7, redKZ2_7) = emCompressed oracle 0 2 8
+      k3Gen7 = head (cohomologyClasses (redBot redKZ2_7) 4 0)
+      p3S2_7 = buildPostnikovStage oracle (abSS kz2Grp7) redKZ2_7 3 0 (ccCocycle k3Gen7) 1 7 "P_3(S^2)_d7"
+      k4S2Classes = cohomologyClasses (redBot (psCompressed p3S2_7)) 5 2
       k4S2Gen     = head k4S2Classes
   printf "[Extraction k-invariant 3e etage] %s  cocycle = %s\n\n" (ccLabel k4S2Gen) (show (ccCocycle k4S2Gen))
-  let p4S2 = buildPostnikovStage oracle (psSpace p3S2) (psCompressed p3S2) 4 2 (ccCocycle k4S2Gen) 1 6 "P_4(S^2)"
+  let p4S2 = buildPostnikovStage oracle (psSpace p3S2_7) (psCompressed p3S2_7) 4 2 (ccCocycle k4S2Gen) 1 7 "P_4(S^2)"
       fcP4S2 = fromTensorComplex "Serre(K(Z/2,4) -> P_4(S^2) -> P_3(S^2))" (redBot (psFiltered p4S2)) 6
       !_ = either error id (verifyFilteredCx fcP4S2)
       repP4S2 = computeSpectralSequence fcP4S2 6
@@ -238,6 +256,21 @@ runPostnikovDemo mCertOut = do
   let piP4S2 = whiteheadFromEffective oracle (psSpace p4S2) (psCompressed p4S2) 2 5
   printf "  pi_2..pi_5(P_4(S^2)) = %s\n\n"
     (show [ (k, showHomology h) | (k, h) <- piP4S2 ])
+
+  -- 5b. 4-stage Postnikov tower P_5(S^2) = P_4(S^2) x_{k_5} K(Z/2, 5) with exact Serre d_6!
+  let (h6P4S2, _) = homologyOf (redBot (psCompressed p4S2)) 6
+      k5S2Classes = cohomologyClasses (redBot (psCompressed p4S2)) 6 2
+      k5S2Gen     = head k5S2Classes
+  printf "[Extraction k_5(S^2) 4e etage] H_6(P_4(S^2)) = %s | %s  cocycle = %s\n\n"
+    (showHomology h6P4S2) (ccLabel k5S2Gen) (show (ccCocycle k5S2Gen))
+  let p5S2 = buildPostnikovStage oracle (psSpace p4S2) (psCompressed p4S2) 5 2 (ccCocycle k5S2Gen) 1 7 "P_5(S^2)"
+      fcP5S2 = fromTensorComplex "Serre(K(Z/2,5) -> P_5(S^2) -> P_4(S^2))" (redBot (psFiltered p5S2)) 7
+      !_ = either error id (verifyFilteredCx fcP5S2)
+      repP5S2 = computeSpectralSequence fcP5S2 7
+  printReport repP5S2
+  let piP5S2 = whiteheadFromEffective oracle (psSpace p5S2) (psCompressed p5S2) 2 6
+  printf "  pi_2..pi_6(P_5(S^2)) = %s\n\n"
+    (show [ (k, showHomology h) | (k, h) <- piP5S2 ])
 
   -- Optional Lean 4 certificate export of ALL real Serre d_2, d_3, d_4, d_5 zig-zag witnesses!
   case mCertOut of
@@ -254,7 +287,9 @@ runPostnikovDemo mCertOut = do
             , "  - Postnikov P_3(S^2) = K(Z,2) x_{k_3} K(Z,3) (d_4)"
             , "  - Postnikov tordu P_3(3*iota_2^2) (d_4 = x3 -> H_3 = Z/3)"
             , "  - Postnikov P_4(S^3) = K(Z,3) x_{Sq^2} K(Z/2,4) (d_5)"
+            , "  - Postnikov 3 etages P_5(S^3) = P_4(S^3) x_{k_5} K(Z/2,5) (d_6)"
             , "  - Postnikov 3 etages P_4(S^2) = P_3(S^2) x_{k_4} K(Z/2,4) (d_5)"
+            , "  - Postnikov 4 etages P_5(S^2) = P_4(S^2) x_{k_5} K(Z/2,5) (d_6)"
             , "  0 sorry, 0 axiom, 0 native_decide."
             , "-/"
             , "import EffectiveHomology.FilteredSpectral"
@@ -267,7 +302,9 @@ runPostnikovDemo mCertOut = do
             , renderFilteredSpectralLean "postnikov_p3_s2" fcP3S2 (allW repP3S2)
             , renderFilteredSpectralLean "postnikov_p3_s2_twist3" fcP3Tw (allW repP3Tw)
             , renderFilteredSpectralLean "postnikov_p4_s3" fcP4S3 (allW repP4S3)
+            , renderFilteredSpectralLean "postnikov_p5_s3" fcP5S3 (allW repP5S3)
             , renderFilteredSpectralLean "postnikov_p4_s2" fcP4S2 (allW repP4S2)
+            , renderFilteredSpectralLean "postnikov_p5_s2" fcP5S2 (allW repP5S2)
             , "end EffectiveHomology.Certificates.CertSpectralPostnikov"
             ]
       writeFile fp body
