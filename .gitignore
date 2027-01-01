@@ -7,3 +7,4 @@ lean/.lake/
 adams-rs/target/
 adams-rs/Cargo.lock
 .DS_Store
+target/
