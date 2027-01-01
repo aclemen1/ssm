@@ -26,6 +26,7 @@ import EffectiveHomology.CoreTT
 import EffectiveHomology.MonadStack
 import EffectiveHomology.ComplexityHandler
 import EffectiveHomology.AsymptoticHandler
+import EffectiveHomology.CutShortcut
 import EffectiveHomology.ProofProseHandler
 import EffectiveHomology.SpecSeqDSL
 import EffectiveHomology.SpecSeqCoreTT

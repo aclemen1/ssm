@@ -411,4 +411,124 @@ theorem ml_implies_lim1_zero (P : InverseSystem) {σ : Calculation} (hML : IsMLC
   rw [hy_eq n]
   exact hs_id n
 
+/-! ### 5. Fully Constructive (ZERO `Classical.choice`) `lim¹ = 0` with Effective Lifting -/
+
+/--
+  An effective Mittag-Leffler lifting operator on an abelian inverse system `P`
+  (computable on finite/CAP abelian groups by SNF/linear search, ZERO `Classical.choice`).
+-/
+structure EffectiveAbML (P : InverseSystem) (σ : Calculation) where
+  lift : ∀ (j k m : Nat), j ≤ k → k ≤ m → σ.β j ≤ k → (P.obj k).carrier → (P.obj m).carrier
+  lift_spec : ∀ (j k m : Nat) (hjk : j ≤ k) (hkm : k ≤ m) (hβ : σ.β j ≤ k) (x : (P.obj k).carrier),
+    (P.πTo j m (Nat.le_trans hjk hkm)).fn (lift j k m hjk hkm hβ x) = (P.πTo j k hjk).fn x
+
+private theorem rangeSum_piTo_explicit (P : InverseSystem) (b : (n : Nat) → (P.obj n).carrier)
+    (n start : Nat) (hns : n ≤ start) (len : Nat) :
+    (P.πTo n start hns).fn (rangeSum P b start start (Nat.le_refl start) len) =
+      rangeSum P b n start hns len := by
+  induction len with
+  | zero => exact P.πTo_map_zero hns
+  | succ l ih =>
+    change (P.πTo n start hns).fn
+      ((P.obj start).add (rangeSum P b start start (Nat.le_refl start) l)
+        ((P.πTo start (start + l) (Nat.le_add_right start l)).fn (b (start + l)))) = _
+    rw [P.πTo_map_add hns, ih, P.πTo_comp hns (Nat.le_add_right start l)]
+    rfl
+
+/--
+  FULLY CONSTRUCTIVE `lim¹(P) = 0` (`ml_lim1_zero_dec`, ZERO `Classical.choice`!):
+  Given an effective lifting operator `eML` on `P`, for every right-hand side `b`,
+  we explicitly compute a solution `x : ∀ n, (P.obj n).carrier` with
+  `x n - π_n(x (n+1)) = b n` for ALL `n ∈ ℕ`, without invoking `Classical.choice`!
+-/
+theorem ml_lim1_zero_dec {P : InverseSystem} {σ : Calculation}
+    (eML : EffectiveAbML P σ) (b : ∀ n, (P.obj n).carrier) :
+    ∃ x : ∀ n, (P.obj n).carrier,
+      ∀ n, (P.obj n).sub (x n) ((P.proj n).fn (x (n + 1))) = b n := by
+  let K := mlThresh σ
+  let s : ∀ n, (P.obj n).carrier := fun n =>
+    rangeSum P b n n (Nat.le_refl n) (K n - n)
+  let uw : ∀ n, (P.obj (K n)).carrier := fun n =>
+    rangeSum P b (K n) (K n) (Nat.le_refl (K n)) (K (n + 1) - K n)
+  have huw : ∀ n, (P.πTo n (K n) (mlThresh_ge_self σ n)).fn (uw n) =
+      rangeSum P b n (K n) (mlThresh_ge_self σ n) (K (n + 1) - K n) := fun n =>
+    rangeSum_piTo_explicit P b n (K n) (mlThresh_ge_self σ n) (K (n + 1) - K n)
+  have hs_id : ∀ n,
+      (P.obj n).add ((P.obj n).sub (s n) ((P.proj n).fn (s (n + 1))))
+        (rangeSum P b n (K n) (mlThresh_ge_self σ n) (K (n + 1) - K n)) = b n := by
+    intro n
+    have hKn : n ≤ K n := mlThresh_ge_self σ n
+    have hKlt : K n < K (n + 1) := mlThresh_lt_succ σ n
+    have hlen : K (n + 1) - n = (K n - n) + (K (n + 1) - K n) := by omega
+    have hlen2 : K (n + 1) - n = (K (n + 1) - (n + 1)) + 1 := by omega
+    have hsplit := rangeSum_split P b n n (Nat.le_refl n) (K n - n) (K (n + 1) - K n)
+    have heqStart : n + (K n - n) = K n := by omega
+    have hleft := rangeSum_succ_left P b n (K (n + 1) - (n + 1))
+    rw [← hlen2, hlen] at hleft
+    have htot : (P.obj n).add (s n) (rangeSum P b n (K n) hKn (K (n + 1) - K n)) =
+                (P.obj n).add (b n) ((P.proj n).fn (s (n + 1))) := by
+      have hsub : rangeSum P b n (n + (K n - n)) (Nat.le_trans (Nat.le_refl n) (Nat.le_add_right n (K n - n))) (K (n + 1) - K n) =
+                  rangeSum P b n (K n) hKn (K (n + 1) - K n) :=
+        rangeSum_start_congr P b heqStart _ _ _
+      rw [hsub] at hsplit
+      rw [← hsplit, hleft]
+    let sn := s n
+    let psn := (P.proj n).fn (s (n + 1))
+    let wn := rangeSum P b n (K n) hKn (K (n + 1) - K n)
+    change (P.obj n).add ((P.obj n).add sn ((P.obj n).neg psn)) wn = b n
+    rw [(P.obj n).add_assoc, (P.obj n).add_comm ((P.obj n).neg psn) wn,
+        ← (P.obj n).add_assoc, htot, (P.obj n).add_assoc, (P.obj n).add_neg, (P.obj n).add_zero]
+  -- CHOICE-FREE recursive construction of `u_n ∈ P_{K n}` directly via `eML.lift`!
+  let buildU : ∀ n, (P.obj (K n)).carrier := fun n =>
+    Nat.rec (P.obj (K 0)).zero
+      (fun m u_m =>
+        eML.lift m (K m) (K (m + 1)) (mlThresh_ge_self σ m)
+          (Nat.le_of_lt (mlThresh_lt_succ σ m)) (mlThresh_ge_beta σ m)
+          ((P.obj (K m)).sub u_m (uw m)))
+      n
+  let buildY : ∀ n, (P.obj n).carrier := fun n =>
+    (P.πTo n (K n) (mlThresh_ge_self σ n)).fn (buildU n)
+  have hy_eq : ∀ n,
+      (P.obj n).sub (buildY n) ((P.proj n).fn (buildY (n + 1))) =
+        rangeSum P b n (K n) (mlThresh_ge_self σ n) (K (n + 1) - K n) := by
+    intro n
+    have hproj : (P.proj n).fn (buildY (n + 1)) =
+        (P.obj n).sub (buildY n) (rangeSum P b n (K n) (mlThresh_ge_self σ n) (K (n + 1) - K n)) := by
+      have hc := P.πTo_comp (Nat.le_succ n) (mlThresh_ge_self σ (n + 1)) (buildU (n + 1))
+      rw [P.πTo_step] at hc
+      change (P.proj n).fn ((P.πTo (n + 1) (K (n + 1)) (mlThresh_ge_self σ (n + 1))).fn (buildU (n + 1))) = _
+      rw [hc]
+      have hv := eML.lift_spec n (K n) (K (n + 1)) (mlThresh_ge_self σ n)
+        (Nat.le_of_lt (mlThresh_lt_succ σ n)) (mlThresh_ge_beta σ n)
+        ((P.obj (K n)).sub (buildU n) (uw n))
+      have hv' : (P.πTo n (K (n + 1)) (Nat.le_trans (Nat.le_succ n) (mlThresh_ge_self σ (n + 1)))).fn (buildU (n + 1)) =
+                 (P.πTo n (K n) (mlThresh_ge_self σ n)).fn ((P.obj (K n)).sub (buildU n) (uw n)) := hv
+      rw [hv', P.πTo_map_sub (mlThresh_ge_self σ n), huw n]
+    rw [hproj]
+    let yn := buildY n
+    let wn := rangeSum P b n (K n) (mlThresh_ge_self σ n) (K (n + 1) - K n)
+    change (P.obj n).add yn ((P.obj n).neg ((P.obj n).add yn ((P.obj n).neg wn))) = wn
+    rw [(P.obj n).neg_add_dist, ab_neg_neg (P.obj n) wn, ← (P.obj n).add_assoc,
+        (P.obj n).add_neg, (P.obj n).zero_add]
+  refine ⟨fun n => (P.obj n).add (s n) (buildY n), ?_⟩
+  intro n
+  rw [(P.proj n).map_add]
+  let sn := s n
+  let yn := buildY n
+  let psn := (P.proj n).fn (s (n + 1))
+  let pyn := (P.proj n).fn (buildY (n + 1))
+  change (P.obj n).add ((P.obj n).add sn yn) ((P.obj n).neg ((P.obj n).add psn pyn)) = b n
+  rw [(P.obj n).neg_add_dist]
+  have hrearr :
+      (P.obj n).add ((P.obj n).add sn yn) ((P.obj n).add ((P.obj n).neg psn) ((P.obj n).neg pyn)) =
+      (P.obj n).add ((P.obj n).add sn ((P.obj n).neg psn)) ((P.obj n).add yn ((P.obj n).neg pyn)) := by
+    rw [(P.obj n).add_assoc sn yn, ← (P.obj n).add_assoc yn ((P.obj n).neg psn),
+        (P.obj n).add_comm yn ((P.obj n).neg psn), (P.obj n).add_assoc ((P.obj n).neg psn) yn,
+        ← (P.obj n).add_assoc sn ((P.obj n).neg psn)]
+  rw [hrearr]
+  change (P.obj n).add ((P.obj n).sub (s n) ((P.proj n).fn (s (n + 1))))
+                       ((P.obj n).sub (buildY n) ((P.proj n).fn (buildY (n + 1)))) = b n
+  rw [hy_eq n]
+  exact hs_id n
+
 end EffectiveHomology.ProMittagLeffler

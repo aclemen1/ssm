@@ -580,6 +580,86 @@ pub mod asymptotic {
     }
 }
 
+/// Layer IIc: Cut-Introduction & Certified Shortcuts (`CutShortcut.lean`).
+pub mod shortcuts {
+    use crate::asymptotic::ResourceCost;
+
+    /// Three-tier epistemic provenance of a cut / shortcut theorem.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    pub enum TrustLevel {
+        /// Level 0: pure ab-initio Core computation (zero external cuts).
+        AbInitio,
+        /// Level 1: shortcut equivalence proved in Lean 4 kernel.
+        ProvedLean,
+        /// Level 2: established literature theorem (e.g. Cartan 1954/55).
+        CitedLit,
+    }
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct CutTag {
+        pub name: String,
+        pub level: TrustLevel,
+    }
+
+    /// Combined `(CPU/PeakMem cost, invoked cut provenance)` trace (`CutTrace`).
+    #[derive(Clone, Debug, Default, PartialEq, Eq)]
+    pub struct CutTrace {
+        pub cost: ResourceCost,
+        pub cuts: Vec<CutTag>,
+    }
+
+    impl CutTrace {
+        pub fn one() -> Self {
+            Self { cost: ResourceCost::zero(), cuts: Vec::new() }
+        }
+
+        pub fn seq(mut self, mut other: Self) -> Self {
+            self.cost = self.cost.seq(other.cost);
+            self.cuts.append(&mut other.cuts);
+            self
+        }
+    }
+
+    /// Result of a cut-introduced computation (`CutM<T>`).
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct CutRun<T> {
+        pub value: T,
+        pub trace: CutTrace,
+    }
+
+    impl<T> CutRun<T> {
+        pub fn ab_initio(value: T, cost: ResourceCost) -> Self {
+            Self { value, trace: CutTrace { cost, cuts: Vec::new() } }
+        }
+
+        pub fn via_cut(value: T, cost: ResourceCost, name: impl Into<String>, level: TrustLevel) -> Self {
+            Self {
+                value,
+                trace: CutTrace {
+                    cost,
+                    cuts: vec![CutTag { name: name.into(), level }],
+                },
+            }
+        }
+
+        pub fn and_then<U, F>(self, f: F) -> CutRun<U>
+        where
+            F: FnOnce(T) -> CutRun<U>,
+        {
+            let next = f(self.value);
+            CutRun { value: next.value, trace: self.trace.seq(next.trace) }
+        }
+    }
+
+    /// Differential audit comparing an ab-initio run against a cut-introduced run.
+    /// Returns `true` iff values match AND neither CPU nor peak memory degraded.
+    pub fn differential_audit<T: PartialEq>(ab_val: &T, ab_cost: ResourceCost, cut: &CutRun<T>) -> bool {
+        ab_val == &cut.value
+            && cut.trace.cost.cpu_ops <= ab_cost.cpu_ops
+            && cut.trace.cost.peak_mem <= ab_cost.peak_mem
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::asymptotic::{AsympProfile, GrowthClass, ResourceCost};
@@ -588,6 +668,31 @@ mod tests {
     use super::mckinsey::{mckinsey_decide, Decision};
     use super::persistence::{exact_dialectica_witness, ses_extension_witness, BarcodeInterval};
     use super::prose::Prosed;
+    use super::shortcuts::{differential_audit, CutRun, TrustLevel};
+
+    #[test]
+    fn test_cut_introduction_provenance_and_differential_audit() {
+        // Cartan 1954/55 shortcut compresses W-bar (1024 CPU/Mem) to 18 CPU/Mem with exact value
+        let ab_cost = ResourceCost { cpu_ops: 1024, peak_mem: 1024 };
+        let cartan = CutRun::via_cut(
+            3usize, // H_7(K(Z/3, 2)) = Z/3
+            ResourceCost { cpu_ops: 18, peak_mem: 18 },
+            "Cartan1954_ElementaryModels",
+            TrustLevel::CitedLit,
+        );
+        assert!(differential_audit(&3usize, ab_cost, &cartan));
+        assert_eq!(cartan.trace.cuts.len(), 1);
+        assert_eq!(cartan.trace.cuts[0].level, TrustLevel::CitedLit);
+
+        // Buggy shortcut omitting odd-prime transpotence (returns 0 instead of 3) is caught!
+        let buggy = CutRun::via_cut(
+            0usize,
+            ResourceCost { cpu_ops: 12, peak_mem: 12 },
+            "BuggyOddGEMM",
+            TrustLevel::CitedLit,
+        );
+        assert!(!differential_audit(&3usize, ab_cost, &buggy));
+    }
 
     #[test]
     fn test_asymptotic_cpu_and_peak_memory_separation() {

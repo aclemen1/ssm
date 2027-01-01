@@ -517,14 +517,76 @@ theorem ml_constructive_konig (P : SetInverseSystem) (σ : Calculation)
     induction m with
     | zero => omega
     | succ r ih =>
-      by_cases hnr : n + 1 ≤ r
-      · rw [P.piTo_succ hnr, P.piTo_succ (Nat.le_of_succ_le hnr), ih hnr]
-      · have heq : n = r := by omega
+      cases Nat.lt_or_ge r (n + 1) with
+      | inr hnr =>
+        rw [P.piTo_succ hnr, P.piTo_succ (Nat.le_of_succ_le hnr), ih hnr]
+      | inl hlt =>
+        have heq : n = r := Nat.le_antisymm (Nat.le_of_succ_le_succ h) (Nat.le_of_lt_succ hlt)
         subst heq
         rw [P.piTo_refl, P.piTo_succ (Nat.le_refl n), P.piTo_refl]
   refine ⟨fun n => P.piTo n (K n) (hK_ge n) (konigSeq P σ hML x₀ n), ?_⟩
   intro n
   rw [proj_piTo (hK_ge (n + 1)) (konigSeq P σ hML x₀ (n + 1))]
   exact hseq n
+
+/-! ### 6. Fully Constructive (ZERO `Classical.choice`) Quantitative Konig on Decidable Finite Systems -/
+
+/--
+  An effective Mittag-Leffler lifting operator on an inverse system `P`:
+  for every `j ≤ k ≤ m` with `σ.β j ≤ k` and every `x : P.obj k`, `lift`
+  explicitly computes a preimage `y : P.obj m` projecting to `π_{j,k}(x)`
+  (automatically realizable on any `FinSet` inverse system by linear search
+  with decidable equality, requiring ZERO `Classical.choice`).
+-/
+structure EffectiveSetML (P : SetInverseSystem) (σ : Calculation) where
+  lift : ∀ (j k m : Nat), j ≤ k → k ≤ m → σ.β j ≤ k → P.obj k → P.obj m
+  lift_spec : ∀ (j k m : Nat) (hjk : j ≤ k) (hkm : k ≤ m) (hβ : σ.β j ≤ k) (x : P.obj k),
+    P.piTo j m (Nat.le_trans hjk hkm) (lift j k m hjk hkm hβ x) = P.piTo j k hjk x
+
+/-- Computable (choice-free) lifting sequence for Konig's lemma. -/
+def konigSeqEff (P : SetInverseSystem) (σ : Calculation)
+    (eML : EffectiveSetML P σ) (x₀ : P.obj (σ.β 0)) : ∀ n, P.obj (konigThresh σ.β n)
+  | 0 => x₀
+  | n + 1 =>
+    let K := konigThresh σ.β
+    let hK_ge := fun k => Nat.le_trans (σ.β_infl k) (konigThresh_beta σ.β k)
+    eML.lift n (K n) (K (n + 1)) (hK_ge n) (konigThresh_step σ.β n)
+      (konigThresh_beta σ.β n) (konigSeqEff P σ eML x₀ n)
+
+/--
+  FULLY CONSTRUCTIVE QUANTITATIVE KONIG'S LEMMA (`ml_constructive_konig_dec`, ZERO `Classical.choice`!):
+  Given an effective Mittag-Leffler lifting operator `eML` (e.g. finite decidable levels)
+  and a starting element `x₀ : P.obj (σ.β 0)`, `konigBranchEff` computably constructs a
+  coherent infinite branch `∀ n, P.proj n (x (n + 1)) = x n` with ZERO `Classical.choice`.
+-/
+def konigBranchEff (P : SetInverseSystem) (σ : Calculation)
+    (eML : EffectiveSetML P σ) (x₀ : P.obj (σ.β 0)) (n : Nat) : P.obj n :=
+  P.piTo n (konigThresh σ.β n) (Nat.le_trans (σ.β_infl n) (konigThresh_beta σ.β n))
+    (konigSeqEff P σ eML x₀ n)
+
+theorem ml_constructive_konig_dec (P : SetInverseSystem) (σ : Calculation)
+    (eML : EffectiveSetML P σ) (x₀ : P.obj (σ.β 0)) :
+    ∀ n : Nat, P.proj n (konigBranchEff P σ eML x₀ (n + 1)) = konigBranchEff P σ eML x₀ n := by
+  intro n
+  have hK_ge : ∀ k, k ≤ konigThresh σ.β k := fun k =>
+    Nat.le_trans (σ.β_infl k) (konigThresh_beta σ.β k)
+  have proj_piTo : ∀ {m : Nat} (h : n + 1 ≤ m) (y : P.obj m),
+      P.proj n (P.piTo (n + 1) m h y) = P.piTo n m (Nat.le_of_succ_le h) y := by
+    intro m h y
+    induction m with
+    | zero => omega
+    | succ r ih =>
+      cases Nat.lt_or_ge r (n + 1) with
+      | inr hnr =>
+        rw [P.piTo_succ hnr, P.piTo_succ (Nat.le_of_succ_le hnr), ih hnr]
+      | inl hlt =>
+        have heq : n = r := Nat.le_antisymm (Nat.le_of_succ_le_succ h) (Nat.le_of_lt_succ hlt)
+        subst heq
+        rw [P.piTo_refl, P.piTo_succ (Nat.le_refl n), P.piTo_refl]
+  unfold konigBranchEff
+  rw [proj_piTo (hK_ge (n + 1)) (konigSeqEff P σ eML x₀ (n + 1))]
+  exact eML.lift_spec n (konigThresh σ.β n) (konigThresh σ.β (n + 1))
+    (hK_ge n) (konigThresh_step σ.β n) (konigThresh_beta σ.β n)
+    (konigSeqEff P σ eML x₀ n)
 
 end EffectiveHomology.UniversalCore

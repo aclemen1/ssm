@@ -82,6 +82,17 @@ module ComputableCores
   , AsympM (..)
   , HandlerPenta (..)
   , runWithPentaHandlers
+    -- * Layer IIc: Cut-Introduction & Certified Shortcuts (Provenance + Differential Audit)
+  , TrustLevel (..)
+  , CutTag (..)
+  , CutTrace (..)
+  , ctOne
+  , ctSeq
+  , CutM (..)
+  , CutLibrary
+  , emptyCuts
+  , withCuts
+  , differentialShortcutAudit
     -- * Cross-domain primitives: Quantitative McKinsey & TDA Persistence Barcodes
   , McKinseyDecision (..)
   , mckinseyDecide
@@ -609,6 +620,72 @@ runWithPentaHandlers hp prog =
                       && (aPure == aProse) && (aPure == aAsy)
       inBracket        = ubLoSteps bracket <= ucSteps cost && ucSteps cost <= ubHiSteps bracket
   in (aPure, cost, bracket, doc, prof, sameRes && inBracket)
+
+-- ---------------------------------------------------------------------------
+-- 3d. Cut-Introduction & Certified Shortcuts (Provenance + Differential Audit)
+-- ---------------------------------------------------------------------------
+
+data TrustLevel
+  = TrustAbInitio    -- ^ Level 0: pure Core computation, zero external cuts
+  | TrustProvedLean  -- ^ Level 1: shortcut equivalence proved in Lean 4 kernel
+  | TrustCitedLit    -- ^ Level 2: established literature theorem (e.g. Cartan 1954/55)
+  deriving (Eq, Show)
+
+data CutTag = CutTag
+  { ctName  :: !String
+  , ctLevel :: !TrustLevel
+  } deriving (Eq, Show)
+
+data CutTrace = CutTrace
+  { ctrCost :: !ResourceCost
+  , ctrCuts :: ![CutTag]
+  } deriving (Eq, Show)
+
+ctOne :: CutTrace
+ctOne = CutTrace rcZero []
+
+ctSeq :: CutTrace -> CutTrace -> CutTrace
+ctSeq a b = CutTrace (rcSeq (ctrCost a) (ctrCost b)) (ctrCuts a ++ ctrCuts b)
+
+newtype CutM a = CutM { runCutM :: (a, CutTrace) }
+instance Functor CutM where fmap f (CutM (a, t)) = CutM (f a, t)
+instance Applicative CutM where
+  pure a = CutM (a, ctOne)
+  CutM (f, t1) <*> CutM (a, t2) = CutM (f a, ctSeq t1 t2)
+instance Monad CutM where
+  CutM (a, t1) >>= k = let CutM (b, t2) = k a in CutM (b, ctSeq t1 t2)
+
+-- | A cut library maps primitive operations to optional compressed substitutes.
+type CutLibrary op = forall r. op r -> Maybe (r, ResourceCost, CutTag)
+
+emptyCuts :: CutLibrary op
+emptyCuts _ = Nothing
+
+-- | Cut-introduction middleware: intercepts calls matching `lib` and logs cut provenance.
+withCuts :: (forall r. op r -> ResourceM r) -> CutLibrary op -> (forall r. op r -> CutM r)
+withCuts hAb lib op =
+  case lib op of
+    Nothing ->
+      let (v, c) = runResourceM (hAb op)
+      in CutM (v, CutTrace c [])
+    Just (vCut, cCut, tag) ->
+      CutM (vCut, CutTrace cCut [tag])
+
+-- | Differential audit on overlap domain: checks value equality and resource compression.
+differentialShortcutAudit
+  :: Eq a
+  => (forall r. op r -> ResourceM r)
+  -> CutLibrary op
+  -> FreeEff op a
+  -> (a, a, ResourceCost, CutTrace, Bool)
+differentialShortcutAudit hAb lib prog =
+  let (vAb, cAb)    = runResourceM (evalFreeEff hAb prog)
+      (vCut, trace) = runCutM (evalFreeEff (withCuts hAb lib) prog)
+      cCut          = ctrCost trace
+      ok            = (vAb == vCut)
+                   && (rcCpuOps cCut <= rcCpuOps cAb)
+                   && (rcPeakMem cCut <= rcPeakMem cAb)
+  in (vAb, vCut, cAb, trace, ok)
 
 -- ---------------------------------------------------------------------------
 -- 4. Quantitative McKinsey Decision Engine & TDA Persistence Barcode Witness

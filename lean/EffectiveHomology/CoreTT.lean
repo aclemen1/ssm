@@ -1409,4 +1409,329 @@ theorem cert_coreTT_lambda_linear_affine_beta :
     (HasCtxGrade.tt (B := PosAffineGradedBase) (Γ := []))
   refine ⟨hErased, hBeta.1, hBeta.2, coreTT_ctx_base_change posAffineToQuant hBeta.2⟩
 
+/-! ### 9. Big-Step Operational Semantics with Effect Costs (`BigStep`) & Soundness -/
+
+/--
+  Operational values of closed `CoreTT(B)` terms:
+  unit, pairs of values, and function closures (`lam`).
+-/
+inductive IsVal {R : Type} : {τ : CoreTy R} → CoreExpr R [] τ → Prop where
+  | tt   : IsVal CoreExpr.tt
+  | pair {τ₁ τ₂ : CoreTy R} {e₁ : CoreExpr R [] τ₁} {e₂ : CoreExpr R [] τ₂} :
+      IsVal e₁ → IsVal e₂ → IsVal (CoreExpr.pair e₁ e₂)
+  | lam  {τ₁ τ₂ : CoreTy R} (q : Usage R) (r_f : R) (body : CoreExpr R [τ₁] τ₂) :
+      IsVal (CoreExpr.lam q r_f body)
+
+/--
+  Call-by-value big-step operational semantics `BigStep B e v r` recording the
+  actual cumulative effect `r : B.R` incurred while evaluating closed term `e` to
+  value `v`:
+    * `prim r_op e`: evaluates `e` to `v` with cost `r_e`, then performs primitive
+      effect `r_op`, yielding sequential cost `r_op · r_e`;
+    * `letIn e₁ e₂`: evaluates `e₁` to value `v₁` (`r₁`), substitutes `v₁` into `e₂`
+      and evaluates to `v₂` (`r₂`), yielding non-commutative sequential cost `r₂ · r₁`;
+    * `app e_f e_a`: evaluates `e_f` to `λ x. body` (`r_f`) and `e_a` to `v_a` (`r_a`),
+      then substitutes `v_a` into `body` (`r_b`), yielding `r_b · (r_f ∨ r_a)`.
+-/
+inductive BigStep (B : GradedBase) : {τ : CoreTy B.R} → CoreExpr B.R [] τ → CoreExpr B.R [] τ → B.R → Prop where
+  | tt : BigStep B CoreExpr.tt CoreExpr.tt B.one
+  | lam {τ₁ τ₂ : CoreTy B.R} (q : Usage B.R) (r_f : B.R) (body : CoreExpr B.R [τ₁] τ₂) :
+      BigStep B (CoreExpr.lam q r_f body) (CoreExpr.lam q r_f body) B.one
+  | prim {τ : CoreTy B.R} (r_op : B.R) {e v : CoreExpr B.R [] τ} {r_e : B.R} :
+      BigStep B e v r_e →
+      BigStep B (CoreExpr.prim r_op e) v (B.mul r_op r_e)
+  | pair {τ₁ τ₂ : CoreTy B.R} {e₁ v₁ : CoreExpr B.R [] τ₁} {e₂ v₂ : CoreExpr B.R [] τ₂} {r₁ r₂ : B.R} :
+      BigStep B e₁ v₁ r₁ →
+      BigStep B e₂ v₂ r₂ →
+      BigStep B (CoreExpr.pair e₁ e₂) (CoreExpr.pair v₁ v₂) (B.sync r₁ r₂)
+  | fst {τ₁ τ₂ : CoreTy B.R} {e : CoreExpr B.R [] (CoreTy.prod τ₁ τ₂)}
+        {v₁ : CoreExpr B.R [] τ₁} {v₂ : CoreExpr B.R [] τ₂} {r : B.R} :
+      BigStep B e (CoreExpr.pair v₁ v₂) r →
+      BigStep B (CoreExpr.fst e) v₁ r
+  | snd {τ₁ τ₂ : CoreTy B.R} {e : CoreExpr B.R [] (CoreTy.prod τ₁ τ₂)}
+        {v₁ : CoreExpr B.R [] τ₁} {v₂ : CoreExpr B.R [] τ₂} {r : B.R} :
+      BigStep B e (CoreExpr.pair v₁ v₂) r →
+      BigStep B (CoreExpr.snd e) v₂ r
+  | letIn {τ₁ τ₂ : CoreTy B.R} {e₁ v₁ : CoreExpr B.R [] τ₁}
+          {e₂ : CoreExpr B.R [τ₁] τ₂} {v₂ : CoreExpr B.R [] τ₂} {r₁ r₂ : B.R} :
+      BigStep B e₁ v₁ r₁ →
+      BigStep B (subst0 e₂ v₁) v₂ r₂ →
+      BigStep B (CoreExpr.letIn e₁ e₂) v₂ (B.mul r₂ r₁)
+  | app {τ₁ τ₂ : CoreTy B.R} {q : Usage B.R} {r_f : B.R}
+        {e_f : CoreExpr B.R [] (CoreTy.arr q r_f τ₁ τ₂)}
+        {body : CoreExpr B.R [τ₁] τ₂}
+        {e_a v_a : CoreExpr B.R [] τ₁} {v : CoreExpr B.R [] τ₂}
+        {r₁ r₂ r_b : B.R} :
+      BigStep B e_f (CoreExpr.lam q r_f body) r₁ →
+      BigStep B e_a v_a r₂ →
+      BigStep B (subst0 body v_a) v r_b →
+      BigStep B (CoreExpr.app e_f e_a) v (B.mul r_b (B.sync r₁ r₂))
+
+theorem bigStep_produces_val (B : GradedBase) {τ : CoreTy B.R}
+    {e v : CoreExpr B.R [] τ} {r : B.R} (he : BigStep B e v r) : IsVal v := by
+  induction he with
+  | tt => exact IsVal.tt
+  | lam q r_f body => exact IsVal.lam q r_f body
+  | prim _ _ ih => exact ih
+  | pair _ _ ih₁ ih₂ => exact IsVal.pair ih₁ ih₂
+  | fst _ ih => cases ih with | pair h₁ _ => exact h₁
+  | snd _ ih => cases ih with | pair _ h₂ => exact h₂
+  | letIn _ _ _ ih₂ => exact ih₂
+  | app _ _ _ _ _ ihb => exact ihb
+
+/-! Clean inversion lemmas for `HasCtxGrade B Δ e r` by induction over general `Γ, Δ, e, r`. -/
+
+private theorem inv_lam_gen (B : GradedBase) {Γ : CoreCtx B.R} {τ : CoreTy B.R}
+    {Δ : GradeVec B.R Γ} {e : CoreExpr B.R Γ τ} {r : B.R}
+    (ht : HasCtxGrade B Δ e r) :
+    ∀ {τ₁ τ₂ : CoreTy B.R} {q : Usage B.R} {r_f : B.R} {body : CoreExpr B.R [τ₁] τ₂}
+      (_ : Γ = []) (_ : τ = CoreTy.arr q r_f τ₁ τ₂),
+      HEq e (CoreExpr.lam q r_f body) →
+      HasCtxGrade B (GradeVec.cons q .nil) body r_f := by
+  induction ht with
+  | lam _ _ hbody =>
+    intro _ _ _ _ _ hΓ hτ he
+    subst hΓ; cases hτ; cases he; cases ‹GradeVec B.R []›
+    exact hbody
+  | sub _ _ _ ih =>
+    intro _ _ _ _ _ hΓ hτ he
+    exact ih hΓ hτ he
+  | _ =>
+    intro _ _ _ _ _ hΓ hτ he
+    subst hΓ; try cases hτ; try cases he
+
+private theorem inv_lam (B : GradedBase) {τ₁ τ₂ : CoreTy B.R} {q : Usage B.R} {r_f r : B.R}
+    {body : CoreExpr B.R [τ₁] τ₂}
+    (ht : HasCtxGrade B .nil (CoreExpr.lam q r_f body) r) :
+    HasCtxGrade B (GradeVec.cons q .nil) body r_f :=
+  inv_lam_gen B ht rfl rfl HEq.rfl
+
+private theorem inv_pair_gen (B : GradedBase) {Γ : CoreCtx B.R} {τ : CoreTy B.R}
+    {Δ : GradeVec B.R Γ} {e : CoreExpr B.R Γ τ} {r : B.R}
+    (ht : HasCtxGrade B Δ e r) :
+    ∀ {τ₁ τ₂ : CoreTy B.R} {e₁ : CoreExpr B.R [] τ₁} {e₂ : CoreExpr B.R [] τ₂}
+      (_ : Γ = []) (_ : τ = CoreTy.prod τ₁ τ₂),
+      HEq e (CoreExpr.pair e₁ e₂) →
+      ∃ r₁ r₂, HasCtxGrade B .nil e₁ r₁ ∧ HasCtxGrade B .nil e₂ r₂ ∧ B.le (B.sync r₁ r₂) r := by
+  induction ht with
+  | pair h1 h2 =>
+    intro _ _ _ _ hΓ hτ he
+    subst hΓ; cases hτ; cases he; cases ‹GradeVec B.R []›; cases ‹GradeVec B.R []›
+    exact ⟨_, _, h1, h2, B.le_refl _⟩
+  | sub _ _ hle ih =>
+    intro _ _ _ _ hΓ hτ he
+    rcases ih hΓ hτ he with ⟨r1, r2, h1, h2, hs⟩
+    exact ⟨r1, r2, h1, h2, B.le_trans hs hle⟩
+  | _ =>
+    intro _ _ _ _ hΓ hτ he
+    subst hΓ; try cases hτ; try cases he
+
+private theorem inv_pair (B : GradedBase) {τ₁ τ₂ : CoreTy B.R}
+    {e₁ : CoreExpr B.R [] τ₁} {e₂ : CoreExpr B.R [] τ₂} {r : B.R}
+    (ht : HasCtxGrade B .nil (CoreExpr.pair e₁ e₂) r) :
+    ∃ r₁ r₂, HasCtxGrade B .nil e₁ r₁ ∧ HasCtxGrade B .nil e₂ r₂ ∧ B.le (B.sync r₁ r₂) r :=
+  inv_pair_gen B ht rfl rfl HEq.rfl
+
+private theorem inv_prim_gen (B : GradedBase) {Γ : CoreCtx B.R} {τ : CoreTy B.R}
+    {Δ : GradeVec B.R Γ} {e : CoreExpr B.R Γ τ} {r : B.R}
+    (ht : HasCtxGrade B Δ e r) :
+    ∀ {r_op : B.R} {e₀ : CoreExpr B.R [] τ} (_ : Γ = []),
+      HEq e (CoreExpr.prim r_op e₀) →
+      ∃ r_e, HasCtxGrade B .nil e₀ r_e ∧ B.le (B.mul r_op r_e) r := by
+  induction ht with
+  | prim _ hsub =>
+    intro _ _ hΓ he
+    subst hΓ; cases he; cases ‹GradeVec B.R []›
+    exact ⟨_, hsub, B.le_refl _⟩
+  | sub _ _ hle ih =>
+    intro _ _ hΓ he
+    rcases ih hΓ he with ⟨re, hre, hm⟩
+    exact ⟨re, hre, B.le_trans hm hle⟩
+  | _ =>
+    intro _ _ hΓ he
+    subst hΓ; cases he
+
+private theorem inv_prim (B : GradedBase) {τ : CoreTy B.R} {r_op r : B.R}
+    {e₀ : CoreExpr B.R [] τ}
+    (ht : HasCtxGrade B .nil (CoreExpr.prim r_op e₀) r) :
+    ∃ r_e, HasCtxGrade B .nil e₀ r_e ∧ B.le (B.mul r_op r_e) r :=
+  inv_prim_gen B ht rfl HEq.rfl
+
+private theorem inv_fst_gen (B : GradedBase) {Γ : CoreCtx B.R} {τ : CoreTy B.R}
+    {Δ : GradeVec B.R Γ} {e : CoreExpr B.R Γ τ} {r : B.R}
+    (ht : HasCtxGrade B Δ e r) :
+    ∀ {τ₂ : CoreTy B.R} {e₀ : CoreExpr B.R [] (CoreTy.prod τ τ₂)} (_ : Γ = []),
+      HEq e (CoreExpr.fst e₀) →
+      ∃ r_p, HasCtxGrade B .nil e₀ r_p ∧ B.le r_p r := by
+  induction ht with
+  | fst hsub =>
+    intro _ _ hΓ he
+    subst hΓ; cases he; cases ‹GradeVec B.R []›
+    exact ⟨_, hsub, B.le_refl _⟩
+  | sub _ _ hle ih =>
+    intro _ _ hΓ he
+    rcases ih hΓ he with ⟨rp, hrp, hm⟩
+    exact ⟨rp, hrp, B.le_trans hm hle⟩
+  | _ =>
+    intro _ _ hΓ he
+    subst hΓ; cases he
+
+private theorem inv_fst (B : GradedBase) {τ₁ τ₂ : CoreTy B.R}
+    {e₀ : CoreExpr B.R [] (CoreTy.prod τ₁ τ₂)} {r : B.R}
+    (ht : HasCtxGrade B .nil (CoreExpr.fst e₀) r) :
+    ∃ r_p, HasCtxGrade B .nil e₀ r_p ∧ B.le r_p r :=
+  inv_fst_gen B ht rfl HEq.rfl
+
+private theorem inv_snd_gen (B : GradedBase) {Γ : CoreCtx B.R} {τ : CoreTy B.R}
+    {Δ : GradeVec B.R Γ} {e : CoreExpr B.R Γ τ} {r : B.R}
+    (ht : HasCtxGrade B Δ e r) :
+    ∀ {τ₁ : CoreTy B.R} {e₀ : CoreExpr B.R [] (CoreTy.prod τ₁ τ)} (_ : Γ = []),
+      HEq e (CoreExpr.snd e₀) →
+      ∃ r_p, HasCtxGrade B .nil e₀ r_p ∧ B.le r_p r := by
+  induction ht with
+  | snd hsub =>
+    intro _ _ hΓ he
+    subst hΓ; cases he; cases ‹GradeVec B.R []›
+    exact ⟨_, hsub, B.le_refl _⟩
+  | sub _ _ hle ih =>
+    intro _ _ hΓ he
+    rcases ih hΓ he with ⟨rp, hrp, hm⟩
+    exact ⟨rp, hrp, B.le_trans hm hle⟩
+  | _ =>
+    intro _ _ hΓ he
+    subst hΓ; cases he
+
+private theorem inv_snd (B : GradedBase) {τ₁ τ₂ : CoreTy B.R}
+    {e₀ : CoreExpr B.R [] (CoreTy.prod τ₁ τ₂)} {r : B.R}
+    (ht : HasCtxGrade B .nil (CoreExpr.snd e₀) r) :
+    ∃ r_p, HasCtxGrade B .nil e₀ r_p ∧ B.le r_p r :=
+  inv_snd_gen B ht rfl HEq.rfl
+
+private theorem inv_letIn_gen (B : GradedBase) {Γ : CoreCtx B.R} {τ : CoreTy B.R}
+    {Δ : GradeVec B.R Γ} {e : CoreExpr B.R Γ τ} {r : B.R}
+    (ht : HasCtxGrade B Δ e r) :
+    ∀ {τ₁ : CoreTy B.R} {e₁ : CoreExpr B.R [] τ₁} {e₂ : CoreExpr B.R [τ₁] τ} (_ : Γ = []),
+      HEq e (CoreExpr.letIn e₁ e₂) →
+      ∃ q r₁ r₂, HasCtxGrade B .nil e₁ r₁ ∧
+        HasCtxGrade B (GradeVec.cons q .nil) e₂ r₂ ∧ B.le (B.mul r₂ r₁) r := by
+  induction ht with
+  | letIn h1 h2 =>
+    intro _ _ _ hΓ he
+    subst hΓ; cases he; cases ‹GradeVec B.R []›; cases ‹GradeVec B.R []›
+    exact ⟨_, _, _, h1, h2, B.le_refl _⟩
+  | sub _ _ hle ih =>
+    intro _ _ _ hΓ he
+    rcases ih hΓ he with ⟨q, r1, r2, h1, h2, hm⟩
+    exact ⟨q, r1, r2, h1, h2, B.le_trans hm hle⟩
+  | _ =>
+    intro _ _ _ hΓ he
+    subst hΓ; cases he
+
+private theorem inv_letIn (B : GradedBase) {τ₁ τ₂ : CoreTy B.R}
+    {e₁ : CoreExpr B.R [] τ₁} {e₂ : CoreExpr B.R [τ₁] τ₂} {r : B.R}
+    (ht : HasCtxGrade B .nil (CoreExpr.letIn e₁ e₂) r) :
+    ∃ q r₁ r₂, HasCtxGrade B .nil e₁ r₁ ∧
+      HasCtxGrade B (GradeVec.cons q .nil) e₂ r₂ ∧ B.le (B.mul r₂ r₁) r :=
+  inv_letIn_gen B ht rfl HEq.rfl
+
+private theorem inv_app_gen (B : GradedBase) {Γ : CoreCtx B.R} {τ : CoreTy B.R}
+    {Δ : GradeVec B.R Γ} {e : CoreExpr B.R Γ τ} {r : B.R}
+    (ht : HasCtxGrade B Δ e r) :
+    ∀ {τ₁ : CoreTy B.R} {q : Usage B.R} {r_f : B.R}
+      {e_f : CoreExpr B.R [] (CoreTy.arr q r_f τ₁ τ)} {e_a : CoreExpr B.R [] τ₁} (_ : Γ = []),
+      HEq e (CoreExpr.app e_f e_a) →
+      ∃ r₁ r₂, HasCtxGrade B .nil e_f r₁ ∧ HasCtxGrade B .nil e_a r₂ ∧
+        B.le (B.mul r_f (B.sync r₁ r₂)) r := by
+  induction ht with
+  | app hf ha =>
+    intro _ _ _ _ _ hΓ he
+    subst hΓ; cases he; cases ‹GradeVec B.R []›; cases ‹GradeVec B.R []›
+    exact ⟨_, _, hf, ha, B.le_refl _⟩
+  | sub _ _ hle ih =>
+    intro _ _ _ _ _ hΓ he
+    rcases ih hΓ he with ⟨r1, r2, hf, ha, hm⟩
+    exact ⟨r1, r2, hf, ha, B.le_trans hm hle⟩
+  | _ =>
+    intro _ _ _ _ _ hΓ he
+    subst hΓ; cases he
+
+private theorem inv_app (B : GradedBase) {τ₁ τ₂ : CoreTy B.R} {q : Usage B.R} {r_f r : B.R}
+    {e_f : CoreExpr B.R [] (CoreTy.arr q r_f τ₁ τ₂)} {e_a : CoreExpr B.R [] τ₁}
+    (ht : HasCtxGrade B .nil (CoreExpr.app e_f e_a) r) :
+    ∃ r₁ r₂, HasCtxGrade B .nil e_f r₁ ∧ HasCtxGrade B .nil e_a r₂ ∧
+      B.le (B.mul r_f (B.sync r₁ r₂)) r :=
+  inv_app_gen B ht rfl HEq.rfl
+
+private theorem val_has_unit_grade (B : GradedBase) {τ : CoreTy B.R}
+    {v : CoreExpr B.R [] τ} (hv : IsVal v) :
+    ∀ {r : B.R}, HasCtxGrade B .nil v r → HasCtxGrade B .nil v B.one := by
+  induction hv with
+  | tt => intro _ _; exact HasCtxGrade.tt
+  | lam q r_f body => intro _ ht; exact HasCtxGrade.lam q r_f (inv_lam B ht)
+  | pair _ _ ih₁ ih₂ =>
+    intro _ ht
+    rcases inv_pair B ht with ⟨_, _, h1, h2, _⟩
+    exact HasCtxGrade.sub (HasCtxGrade.pair (ih₁ h1) (ih₂ h2)) (leVec_refl B .nil)
+      (B.sync_le (B.le_refl B.one) (B.le_refl B.one))
+
+/--
+  **NON-TAUTOLOGICAL OPERATIONAL SOUNDNESS THEOREM (`coreTT_operational_soundness`)**:
+  For EVERY closed well-typed `CoreTT(B)` program `[] ⊢ e :^r τ` and EVERY
+  big-step operational evaluation `e ⇓ v` incurring actual runtime effect `r_run : B.R`:
+    1. `v` is well-typed with pure value grade `B.one` (`HasCtxGrade B .nil v B.one`), AND
+    2. The static type-and-effect grade `r` UPPER-BOUNDS the actual operational cost:
+       `B.le r_run r`!
+  Unlike `evalWitness`, `BigStep` evaluates higher-order β-redexes via value substitution.
+-/
+theorem coreTT_operational_soundness (B : GradedBase) {τ : CoreTy B.R}
+    {e v : CoreExpr B.R [] τ} {r_run : B.R}
+    (hstep : BigStep B e v r_run) :
+    ∀ {r : B.R}, HasCtxGrade B .nil e r →
+      HasCtxGrade B .nil v B.one ∧ B.le r_run r := by
+  induction hstep with
+  | tt =>
+    intro r _; exact ⟨HasCtxGrade.tt, B.one_le r⟩
+  | lam q r_f body =>
+    intro r ht; exact ⟨HasCtxGrade.lam q r_f (inv_lam B ht), B.one_le r⟩
+  | prim r_op _ ih =>
+    intro r ht
+    rcases inv_prim B ht with ⟨re, hre, hrle⟩
+    rcases ih hre with ⟨hv, hrun⟩
+    exact ⟨hv, B.le_trans (B.mul_mono (B.le_refl r_op) hrun) hrle⟩
+  | pair _ _ ih₁ ih₂ =>
+    intro r ht
+    rcases inv_pair B ht with ⟨r1, r2, h1, h2, hsync⟩
+    rcases ih₁ h1 with ⟨hv1, hr1⟩
+    rcases ih₂ h2 with ⟨hv2, hr2⟩
+    have hvpair := HasCtxGrade.sub (HasCtxGrade.pair hv1 hv2) (leVec_refl B .nil)
+      (B.sync_le (B.le_refl B.one) (B.le_refl B.one))
+    exact ⟨hvpair, B.le_trans (B.sync_mono hr1 hr2) hsync⟩
+  | @fst _ _ _ v₁ _ _ hsp ih =>
+    intro r ht
+    rcases inv_fst B ht with ⟨rp, hrp, hrle⟩
+    rcases ih hrp with ⟨hvpair, hrun⟩
+    rcases inv_pair B hvpair with ⟨_, _, hv1, _, _⟩
+    have hval1 : IsVal v₁ := by cases bigStep_produces_val B hsp with | pair h1 _ => exact h1
+    exact ⟨val_has_unit_grade B hval1 hv1, B.le_trans hrun hrle⟩
+  | @snd _ _ _ _ v₂ _ hsp ih =>
+    intro r ht
+    rcases inv_snd B ht with ⟨rp, hrp, hrle⟩
+    rcases ih hrp with ⟨hvpair, hrun⟩
+    rcases inv_pair B hvpair with ⟨_, _, _, hv2, _⟩
+    have hval2 : IsVal v₂ := by cases bigStep_produces_val B hsp with | pair _ h2 => exact h2
+    exact ⟨val_has_unit_grade B hval2 hv2, B.le_trans hrun hrle⟩
+  | letIn _ _ ih₁ ih₂ =>
+    intro r ht
+    rcases inv_letIn B ht with ⟨_, r1, r2, h1, h2, hmul⟩
+    rcases ih₁ h1 with ⟨hv1, hr1⟩
+    rcases ih₂ (coreTT_subst0_value B h2 hv1) with ⟨hv2, hr2⟩
+    exact ⟨hv2, B.le_trans (B.mul_mono hr2 hr1) hmul⟩
+  | app _ _ _ ihf iha ihb =>
+    intro r ht
+    rcases inv_app B ht with ⟨r1, r2, hf, ha, hmul⟩
+    rcases ihf hf with ⟨hvlam, hr1⟩
+    rcases iha ha with ⟨hva, hr2⟩
+    rcases ihb (coreTT_subst0_value B (inv_lam B hvlam) hva) with ⟨hv, hrb⟩
+    exact ⟨hv, B.le_trans (B.mul_mono hrb (B.sync_mono hr1 hr2)) hmul⟩
+
 end EffectiveHomology.CoreTT

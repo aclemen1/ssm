@@ -69,19 +69,64 @@ def qpSPoly (f g : QPoly) : QPoly :=
     qpSub (qpMul t1 f) (qpMul t2 g)
   | _, _ => []
 
+def monDeg (e : List Nat) : Nat :=
+  e.foldl (· + ·) 0
+
+def monGrevlexLt (e1 e2 : List Nat) : Bool :=
+  let d1 := monDeg e1
+  let d2 := monDeg e2
+  if d1 != d2 then d1 < d2
+  else
+    let rec revCmp : List Nat → List Nat → Bool
+      | [], [] => false
+      | x :: xs, y :: ys => if x != y then x > y else revCmp xs ys
+      | _, _ => false
+    revCmp e1.reverse e2.reverse
+
+def polyLM : QPoly → Option (List Nat)
+  | [] => none
+  | (_, _, e) :: rest =>
+    some (rest.foldl (fun best (_, _, e') => if monGrevlexLt best e' then e' else best) e)
+
+def headIsLM : QPoly → Bool
+  | [] => false
+  | (n, d, e) :: rest =>
+    n != 0 && d != 0 && rest.all (fun (_, _, e') => monGrevlexLt e' e)
+
 def verifyGrobnerCert
     (F G : List QPoly)
     (gFromF fFromG : List (List QPoly))
     (sCofs : List (Nat × Nat × List QPoly)) : Bool :=
+  let nF := F.length
+  let nG := G.length
+  let okShapes :=
+    nG > 0 && G.all headIsLM &&
+    gFromF.length == nG && fFromG.length == nF
   let okGInF := (G.zip gFromF).all fun (gi, row) =>
-    (qpSub gi (qpLinComb row F)).isEmpty
+    row.length == nF && (qpSub gi (qpLinComb row F)).isEmpty
   let okFInG := (F.zip fFromG).all fun (fj, row) =>
-    (qpSub fj (qpLinComb row G)).isEmpty
+    row.length == nG && (qpSub fj (qpLinComb row G)).isEmpty
+  let allPairs := (List.range nG).foldl (fun acc i =>
+    acc ++ ((List.range nG).filter (fun j => i < j)).map (fun j => (i, j))) []
+  let okAllPairsCovered := allPairs.all fun (i, j) =>
+    sCofs.any fun (a, b, _) => a == i && b == j
   let okSPoly := sCofs.all fun (i, j, row) =>
+    row.length == nG &&
     match G[i]?, G[j]? with
-    | some gi, some gj => (qpSub (qpSPoly gi gj) (qpLinComb row G)).isEmpty
+    | some gi, some gj =>
+      match polyLM gi, polyLM gj with
+      | some lmi, some lmj =>
+        let l := monLcm lmi lmj
+        let okEq := (qpSub (qpSPoly gi gj) (qpLinComb row G)).isEmpty
+        let okStdRep := (row.zip G).all fun (hk, gk) =>
+          match polyLM hk, polyLM gk with
+          | none, _ => true
+          | some lmh, some lmg => monGrevlexLt (monAdd lmh lmg) l
+          | _, none => false
+        okEq && okStdRep
+      | _, _ => false
     | _, _ => false
-  okGInF && okFInG && okSPoly
+  okShapes && okGInF && okFInG && okAllPairsCovered && okSPoly
 
 def cert_Stillman_3Quadrics_ok : Bool :=
   verifyGrobnerCert
