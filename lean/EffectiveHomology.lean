@@ -33,6 +33,8 @@ import EffectiveHomology.SpecSeqDSL
 import EffectiveHomology.SpecSeqCoreTT
 import EffectiveHomology.Crypto.FHENoiseCoreTT
 import EffectiveHomology.Crypto.CryptoGameCore
+import EffectiveHomology.Crypto.ProCryptanalysis
+import EffectiveHomology.Crypto.CertifiedFHECompiler
 import EffectiveHomology.UniversalDiscoveries
 import EffectiveHomology.ThesisBridge
 import EffectiveHomology.Certificates.CertUniversalInstances
