@@ -60,6 +60,28 @@ module ComputableCores
   , runWithAllHandlers
   , HandlerQuad (..)
   , runWithQuadHandlers
+    -- * Layer IIb: Asymptotic CPU & Peak-Memory Handlers (Omega / O)
+  , GrowthClass (..)
+  , evalGrowth
+  , gMax
+  , gMul
+  , gComp
+  , prettyGrowth
+  , ResourceCost (..)
+  , rcZero
+  , rcSeq
+  , rcPar
+  , rcRepeat
+  , AsympProfile (..)
+  , apOne
+  , apSeq
+  , apPar
+  , apRepeat
+  , prettyAsympProfile
+  , ResourceM (..)
+  , AsympM (..)
+  , HandlerPenta (..)
+  , runWithPentaHandlers
     -- * Cross-domain primitives: Quantitative McKinsey & TDA Persistence Barcodes
   , McKinseyDecision (..)
   , mckinseyDecide
@@ -418,6 +440,175 @@ renderMarkdownProof propTitle statement steps conclusion = unlines $
                        ++ psWitnessTag st ++ "`): " ++ psClaim st
                        ++ " *" ++ psJustification st ++ "*") [1..] steps
   ++ [ "", conclusion ]
+
+-- ---------------------------------------------------------------------------
+-- 3c. Asymptotic CPU Time & Peak-Memory Handlers (Omega / O)
+-- ---------------------------------------------------------------------------
+
+data GrowthClass
+  = GConst
+  | GPolyLog !Int !Int   -- ^ (n+1)^d * (log2(n+2))^k
+  | GExp !Int            -- ^ (b+2)^n (b >= 0 => base >= 2)
+  | GDoubleExp           -- ^ 2^(2^n)
+  deriving (Eq, Show)
+
+log2Int :: Int -> Int
+log2Int m
+  | m < 2     = 0
+  | otherwise = 1 + log2Int (m `div` 2)
+
+evalGrowth :: GrowthClass -> Int -> Integer
+evalGrowth GConst _ = 1
+evalGrowth (GPolyLog d k) n =
+  (toInteger (max 0 n) + 1) ^ max 0 d * (toInteger (max 1 (log2Int (max 0 n + 2)))) ^ max 0 k
+evalGrowth (GExp b) n = (toInteger (max 0 b + 2)) ^ max 0 n
+evalGrowth GDoubleExp n = (2 :: Integer) ^ ((2 :: Integer) ^ max 0 n)
+
+growthRank :: GrowthClass -> (Int, Int, Int)
+growthRank GConst         = (0, 0, 0)
+growthRank (GPolyLog d k) = (1, d, k)
+growthRank (GExp b)       = (2, b, 0)
+growthRank GDoubleExp     = (3, 0, 0)
+
+gMax :: GrowthClass -> GrowthClass -> GrowthClass
+gMax a b = if growthRank a <= growthRank b then b else a
+
+gMul :: GrowthClass -> GrowthClass -> GrowthClass
+gMul GConst g = g
+gMul g GConst = g
+gMul (GPolyLog d1 k1) (GPolyLog d2 k2) = GPolyLog (d1 + d2) (k1 + k2)
+gMul (GExp b1) (GExp b2) = GExp ((b1 + 2) * (b2 + 2) - 2)
+gMul (GExp b) (GPolyLog _ _) = GExp (b + 1)
+gMul (GPolyLog _ _) (GExp b) = GExp (b + 1)
+gMul GDoubleExp _ = GDoubleExp
+gMul _ GDoubleExp = GDoubleExp
+
+gComp :: GrowthClass -> GrowthClass -> GrowthClass
+gComp GConst _ = GConst
+gComp _ GConst = GConst
+gComp (GPolyLog d1 _) (GPolyLog d2 _) = GPolyLog (d1 * d2 + 1) 0
+gComp (GExp b) (GPolyLog 0 _) = GPolyLog (b + 2) 0
+gComp (GExp b) (GPolyLog 1 0) = GExp b
+gComp (GExp _) (GPolyLog _ _) = GDoubleExp
+gComp (GPolyLog d _) (GExp b) = GExp ((b + 2) ^ max 1 d - 2)
+gComp (GExp _) (GExp _) = GDoubleExp
+gComp GDoubleExp _ = GDoubleExp
+gComp _ GDoubleExp = GDoubleExp
+
+prettyGrowth :: GrowthClass -> String
+prettyGrowth GConst = "1"
+prettyGrowth (GPolyLog 0 0) = "1"
+prettyGrowth (GPolyLog 0 1) = "log n"
+prettyGrowth (GPolyLog 0 k) = "log^" ++ show k ++ " n"
+prettyGrowth (GPolyLog 1 0) = "n"
+prettyGrowth (GPolyLog d 0) = "n^" ++ show d
+prettyGrowth (GPolyLog 1 1) = "n log n"
+prettyGrowth (GPolyLog d 1) = "n^" ++ show d ++ " log n"
+prettyGrowth (GPolyLog d k) = "n^" ++ show d ++ " log^" ++ show k ++ " n"
+prettyGrowth (GExp b)       = show (b + 2) ++ "^n"
+prettyGrowth GDoubleExp     = "2^(2^n)"
+
+-- | Concrete CPU + Peak-Memory resource usage:
+--   sequential composition ADDS cpuOps and takes MAX of peakMem.
+data ResourceCost = ResourceCost
+  { rcCpuOps  :: !Int
+  , rcPeakMem :: !Int
+  } deriving (Eq, Show)
+
+rcZero :: ResourceCost
+rcZero = ResourceCost 0 0
+
+rcSeq :: ResourceCost -> ResourceCost -> ResourceCost
+rcSeq a b = ResourceCost (rcCpuOps a + rcCpuOps b) (max (rcPeakMem a) (rcPeakMem b))
+
+rcPar :: ResourceCost -> ResourceCost -> ResourceCost
+rcPar a b = ResourceCost (rcCpuOps a + rcCpuOps b) (rcPeakMem a + rcPeakMem b)
+
+rcRepeat :: Int -> ResourceCost -> ResourceCost
+rcRepeat r c
+  | r <= 0    = rcZero
+  | otherwise = ResourceCost (r * rcCpuOps c) (rcPeakMem c)
+
+-- | Bilateral asymptotic CPU & peak-memory specification [Omega(lo), O(hi)].
+data AsympProfile = AsympProfile
+  { apCpuLo :: !GrowthClass
+  , apCpuHi :: !GrowthClass
+  , apMemLo :: !GrowthClass
+  , apMemHi :: !GrowthClass
+  } deriving (Eq, Show)
+
+apOne :: AsympProfile
+apOne = AsympProfile GConst GConst GConst GConst
+
+apSeq :: AsympProfile -> AsympProfile -> AsympProfile
+apSeq a b = AsympProfile
+  { apCpuLo = gMax (apCpuLo a) (apCpuLo b)
+  , apCpuHi = gMax (apCpuHi a) (apCpuHi b)
+  , apMemLo = gMax (apMemLo a) (apMemLo b)
+  , apMemHi = gMax (apMemHi a) (apMemHi b)
+  }
+
+apPar :: AsympProfile -> AsympProfile -> AsympProfile
+apPar = apSeq
+
+apRepeat :: GrowthClass -> AsympProfile -> AsympProfile
+apRepeat r p = p
+  { apCpuLo = gMul r (apCpuLo p)
+  , apCpuHi = gMul r (apCpuHi p)
+  }
+
+prettyAsympProfile :: AsympProfile -> String
+prettyAsympProfile p =
+  "CPU: [Omega(" ++ prettyGrowth (apCpuLo p) ++ "), O(" ++ prettyGrowth (apCpuHi p) ++ ")] | " ++
+  "Mem: [Omega(" ++ prettyGrowth (apMemLo p) ++ "), O(" ++ prettyGrowth (apMemHi p) ++ ")]"
+
+newtype ResourceM a = ResourceM { runResourceM :: (a, ResourceCost) }
+instance Functor ResourceM where fmap f (ResourceM (a, c)) = ResourceM (f a, c)
+instance Applicative ResourceM where
+  pure a = ResourceM (a, rcZero)
+  ResourceM (f, c1) <*> ResourceM (a, c2) = ResourceM (f a, rcSeq c1 c2)
+instance Monad ResourceM where
+  ResourceM (a, c1) >>= k = let ResourceM (b, c2) = k a in ResourceM (b, rcSeq c1 c2)
+
+newtype AsympM a = AsympM { runAsympM :: (a, Maybe AsympProfile) }
+instance Functor AsympM where fmap f (AsympM (a, p)) = AsympM (f a, p)
+instance Applicative AsympM where
+  pure a = AsympM (a, Nothing)
+  AsympM (f, p1) <*> AsympM (a, p2) = AsympM (f a, combAsymp p1 p2)
+instance Monad AsympM where
+  AsympM (a, p1) >>= k = let AsympM (b, p2) = k a in AsympM (b, combAsymp p1 p2)
+
+combAsymp :: Maybe AsympProfile -> Maybe AsympProfile -> Maybe AsympProfile
+combAsymp Nothing x = x
+combAsymp x Nothing = x
+combAsymp (Just a) (Just b) = Just (apSeq a b)
+
+-- | Five-handler bundle adding `h_asymp` (CPU & peak-memory Omega/O) alongside
+--   pure, cost, bracket, and prose handlers on the exact same `FreeEff op a` AST.
+data HandlerPenta op = HandlerPenta
+  { hpPure    :: forall r. op r -> PureM r
+  , hpCost    :: forall r. op r -> CostM r
+  , hpBracket :: forall r. op r -> BracketM r
+  , hpProse   :: forall r. op r -> ProseM r
+  , hpAsymp   :: forall r. op r -> AsympM r
+  }
+
+runWithPentaHandlers
+  :: Eq a
+  => HandlerPenta op
+  -> FreeEff op a
+  -> (a, UniversalCost, UniversalBracket, ProofDoc, AsympProfile, Bool)
+runWithPentaHandlers hp prog =
+  let aPure            = runPureM (evalFreeEff (hpPure hp) prog)
+      (aCost, cost)    = runCostM (evalFreeEff (hpCost hp) prog)
+      (aBrk,  bracket) = runBracketM (evalFreeEff (hpBracket hp) prog)
+      (aProse, doc)    = runProseM (evalFreeEff (hpProse hp) prog)
+      (aAsy,  mProf)   = runAsympM (evalFreeEff (hpAsymp hp) prog)
+      prof             = maybe apOne id mProf
+      sameRes          = (aPure == aCost) && (aPure == aBrk)
+                      && (aPure == aProse) && (aPure == aAsy)
+      inBracket        = ubLoSteps bracket <= ucSteps cost && ucSteps cost <= ubHiSteps bracket
+  in (aPure, cost, bracket, doc, prof, sameRes && inBracket)
 
 -- ---------------------------------------------------------------------------
 -- 4. Quantitative McKinsey Decision Engine & TDA Persistence Barcode Witness

@@ -380,13 +380,237 @@ pub mod prose {
     }
 }
 
+/// Layer IIb: Asymptotic CPU Time & Peak-Memory (Space) Complexity Handler (`Omega` / `O`).
+pub mod asymptotic {
+    use core::fmt;
+
+    /// Canonical symbolic asymptotic growth classes (`GrowthClass` in `AsymptoticHandler.lean`).
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    pub enum GrowthClass {
+        Const,
+        /// `(n+1)^d * (log2(n+2))^k`
+        PolyLog { deg: u32, log_exp: u32 },
+        /// `(base)^n` with `base >= 2`
+        Exp { base: u32 },
+        /// `2^(2^n)`
+        DoubleExp,
+    }
+
+    impl GrowthClass {
+        pub const fn poly(deg: u32) -> Self {
+            Self::PolyLog { deg, log_exp: 0 }
+        }
+
+        pub const fn log() -> Self {
+            Self::PolyLog { deg: 0, log_exp: 1 }
+        }
+
+        pub const fn exp2() -> Self {
+            Self::Exp { base: 2 }
+        }
+
+        const fn rank(self) -> (u8, u32, u32) {
+            match self {
+                Self::Const => (0, 0, 0),
+                Self::PolyLog { deg, log_exp } => (1, deg, log_exp),
+                Self::Exp { base } => (2, base, 0),
+                Self::DoubleExp => (3, 0, 0),
+            }
+        }
+
+        pub const fn max(self, other: Self) -> Self {
+            let (a1, b1, c1) = self.rank();
+            let (a2, b2, c2) = other.rank();
+            let self_le = if a1 != a2 {
+                a1 < a2
+            } else if b1 != b2 {
+                b1 < b2
+            } else {
+                c1 <= c2
+            };
+            if self_le { other } else { self }
+        }
+
+        pub const fn mul(self, other: Self) -> Self {
+            match (self, other) {
+                (Self::Const, g) | (g, Self::Const) => g,
+                (
+                    Self::PolyLog { deg: d1, log_exp: k1 },
+                    Self::PolyLog { deg: d2, log_exp: k2 },
+                ) => Self::PolyLog { deg: d1 + d2, log_exp: k1 + k2 },
+                (Self::Exp { base: b1 }, Self::Exp { base: b2 }) => {
+                    Self::Exp { base: b1.saturating_mul(b2) }
+                }
+                (Self::Exp { base }, Self::PolyLog { .. })
+                | (Self::PolyLog { .. }, Self::Exp { base }) => {
+                    Self::Exp { base: base.saturating_add(1) }
+                }
+                (Self::DoubleExp, _) | (_, Self::DoubleExp) => Self::DoubleExp,
+            }
+        }
+
+        pub const fn comp(self, other: Self) -> Self {
+            match (self, other) {
+                (Self::Const, _) | (_, Self::Const) => Self::Const,
+                (Self::PolyLog { deg: d1, .. }, Self::PolyLog { deg: d2, .. }) => {
+                    Self::PolyLog { deg: d1 * d2 + 1, log_exp: 0 }
+                }
+                (Self::Exp { base }, Self::PolyLog { deg: 0, .. }) => Self::poly(base),
+                (Self::Exp { base }, Self::PolyLog { deg: 1, log_exp: 0 }) => Self::Exp { base },
+                (Self::Exp { .. }, Self::PolyLog { .. }) => Self::DoubleExp,
+                (Self::PolyLog { deg, .. }, Self::Exp { base }) => {
+                    let b = if deg == 0 { 2 } else { base.saturating_pow(deg) };
+                    Self::Exp { base: b }
+                }
+                (Self::Exp { .. }, Self::Exp { .. })
+                | (Self::DoubleExp, _)
+                | (_, Self::DoubleExp) => Self::DoubleExp,
+            }
+        }
+    }
+
+    impl fmt::Display for GrowthClass {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            match *self {
+                Self::Const => write!(f, "1"),
+                Self::PolyLog { deg: 0, log_exp: 0 } => write!(f, "1"),
+                Self::PolyLog { deg: 0, log_exp: 1 } => write!(f, "log n"),
+                Self::PolyLog { deg: 0, log_exp: k } => write!(f, "log^{k} n"),
+                Self::PolyLog { deg: 1, log_exp: 0 } => write!(f, "n"),
+                Self::PolyLog { deg: d, log_exp: 0 } => write!(f, "n^{d}"),
+                Self::PolyLog { deg: 1, log_exp: 1 } => write!(f, "n log n"),
+                Self::PolyLog { deg: d, log_exp: 1 } => write!(f, "n^{d} log n"),
+                Self::PolyLog { deg: d, log_exp: k } => write!(f, "n^{d} log^{k} n"),
+                Self::Exp { base } => write!(f, "{base}^n"),
+                Self::DoubleExp => write!(f, "2^(2^n)"),
+            }
+        }
+    }
+
+    /// Concrete CPU time & peak memory usage (`ResourceCost` in Lean 4):
+    /// sequential composition ADDS `cpu_ops` and takes MAX of `peak_mem`.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct ResourceCost {
+        pub cpu_ops: u64,
+        pub peak_mem: u64,
+    }
+
+    impl ResourceCost {
+        pub const fn zero() -> Self {
+            Self { cpu_ops: 0, peak_mem: 0 }
+        }
+
+        pub const fn seq(self, other: Self) -> Self {
+            let mem = if self.peak_mem >= other.peak_mem { self.peak_mem } else { other.peak_mem };
+            Self { cpu_ops: self.cpu_ops.saturating_add(other.cpu_ops), peak_mem: mem }
+        }
+
+        pub const fn par(self, other: Self) -> Self {
+            Self {
+                cpu_ops: self.cpu_ops.saturating_add(other.cpu_ops),
+                peak_mem: self.peak_mem.saturating_add(other.peak_mem),
+            }
+        }
+
+        pub const fn repeat(self, times: u64) -> Self {
+            if times == 0 {
+                Self::zero()
+            } else {
+                Self { cpu_ops: self.cpu_ops.saturating_mul(times), peak_mem: self.peak_mem }
+            }
+        }
+    }
+
+    /// Bilateral asymptotic CPU & Peak-Memory profile `[Omega(lo), O(hi)]`.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct AsympProfile {
+        pub cpu_lo: GrowthClass,
+        pub cpu_hi: GrowthClass,
+        pub mem_lo: GrowthClass,
+        pub mem_hi: GrowthClass,
+    }
+
+    impl AsympProfile {
+        pub const fn one() -> Self {
+            Self {
+                cpu_lo: GrowthClass::Const,
+                cpu_hi: GrowthClass::Const,
+                mem_lo: GrowthClass::Const,
+                mem_hi: GrowthClass::Const,
+            }
+        }
+
+        pub const fn new(
+            cpu_lo: GrowthClass,
+            cpu_hi: GrowthClass,
+            mem_lo: GrowthClass,
+            mem_hi: GrowthClass,
+        ) -> Self {
+            Self { cpu_lo, cpu_hi, mem_lo, mem_hi }
+        }
+
+        pub const fn seq(self, other: Self) -> Self {
+            Self {
+                cpu_lo: self.cpu_lo.max(other.cpu_lo),
+                cpu_hi: self.cpu_hi.max(other.cpu_hi),
+                mem_lo: self.mem_lo.max(other.mem_lo),
+                mem_hi: self.mem_hi.max(other.mem_hi),
+            }
+        }
+
+        /// Repeating a step `R` times multiplies CPU asymptotics by `R` while keeping peak memory unchanged.
+        pub const fn repeat(self, count: GrowthClass) -> Self {
+            Self {
+                cpu_lo: count.mul(self.cpu_lo),
+                cpu_hi: count.mul(self.cpu_hi),
+                mem_lo: self.mem_lo,
+                mem_hi: self.mem_hi,
+            }
+        }
+    }
+
+    impl fmt::Display for AsympProfile {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            write!(
+                f,
+                "CPU: [Omega({}), O({})] | Mem: [Omega({}), O({})]",
+                self.cpu_lo, self.cpu_hi, self.mem_lo, self.mem_hi
+            )
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::asymptotic::{AsympProfile, GrowthClass, ResourceCost};
     use super::dialectica::{AffineLens, CalcBound};
     use super::envelope::{ComplexityBracket, CoreCost, Stabilized};
     use super::mckinsey::{mckinsey_decide, Decision};
     use super::persistence::{exact_dialectica_witness, ses_extension_witness, BarcodeInterval};
     use super::prose::Prosed;
+
+    #[test]
+    fn test_asymptotic_cpu_and_peak_memory_separation() {
+        // Sequential steps add CPU time while preserving constant peak memory (`W_294` / iterative solvers)
+        let step = ResourceCost { cpu_ops: 1, peak_mem: 1 };
+        let run100 = step.repeat(100);
+        assert_eq!(run100, ResourceCost { cpu_ops: 100, peak_mem: 1 });
+
+        // Loop asymptotic law: repeating O(1)-CPU, O(1)-Mem step n times => Theta(n) CPU, Theta(1) Mem
+        let p_step = AsympProfile::one();
+        let p_loop = p_step.repeat(GrowthClass::poly(1));
+        assert_eq!(p_loop.cpu_lo, GrowthClass::poly(1));
+        assert_eq!(p_loop.cpu_hi, GrowthClass::poly(1));
+        assert_eq!(p_loop.mem_lo, GrowthClass::Const);
+        assert_eq!(p_loop.mem_hi, GrowthClass::Const);
+        assert_eq!(
+            format!("{p_loop}"),
+            "CPU: [Omega(n), O(n)] | Mem: [Omega(1), O(1)]"
+        );
+
+        // Non-commutative exponential composition: 2^n o 2^n = 2^(2^n)
+        assert_eq!(GrowthClass::exp2().comp(GrowthClass::exp2()), GrowthClass::DoubleExp);
+    }
 
     #[test]
     fn test_non_commutative_monoid_and_perp_duality() {

@@ -24,6 +24,7 @@ import EffectiveHomology.RelativeMonad
 import EffectiveHomology.QuillenKTheory
 import EffectiveHomology.OperadicHTT
 import EffectiveHomology.ComplexityHandler
+import EffectiveHomology.AsymptoticHandler
 import EffectiveHomology.ProofProseHandler
 import EffectiveHomology.EilenbergZilber
 import EffectiveHomology.UniversalCore
@@ -35,6 +36,7 @@ import EffectiveHomology.Crypto.FHENoiseCoreTT
 import EffectiveHomology.Crypto.CryptoGameCore
 import EffectiveHomology.Crypto.ProCryptanalysis
 import EffectiveHomology.Crypto.CertifiedFHECompiler
+import EffectiveHomology.Analysis.EffectiveAnalysis
 import EffectiveHomology.UniversalDiscoveries
 import EffectiveHomology.ThesisBridge
 import EffectiveHomology.Certificates.CertUniversalInstances
