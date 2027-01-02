@@ -38,11 +38,17 @@ import EffectiveHomology.Crypto.CryptoGameCore
 import EffectiveHomology.Crypto.ProCryptanalysis
 import EffectiveHomology.Crypto.CertifiedFHECompiler
 import EffectiveHomology.Analysis.EffectiveAnalysis
+import EffectiveHomology.Analysis.CoupledSplitting
 import EffectiveHomology.UniversalDiscoveries
 import EffectiveHomology.ThesisBridge
+import EffectiveHomology.OddPrimePostnikov
 import EffectiveHomology.Certificates.CertUniversalInstances
 import EffectiveHomology.Certificates.CertAutoGrobner
 import EffectiveHomology.Certificates.CertStillman
+import EffectiveHomology.Certificates.CertStillmanExtremal
+import EffectiveHomology.Certificates.CertM3_4_7
+import EffectiveHomology.Certificates.CertM5_4_7
+import EffectiveHomology.Certificates.CertM9_4_7
 import EffectiveHomology.Certificates.CertSpectralPostnikov
 import EffectiveHomology.Certificates.CertBarEM
 import EffectiveHomology.Certificates.CertAHSSSpin
