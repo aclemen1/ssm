@@ -3,7 +3,10 @@
   =========================================
   Research Track 1: Quantitative Non-Abelian Cryptanalysis via Ind_C / Pro_C Duality!
 
-  ZERO Mathlib dependencies, ZERO `sorry`, ZERO `native_decide`, ZERO `Classical.choice`!
+  ZERO Mathlib dependencies, ZERO `sorry`, ZERO `native_decide`.
+  Finite group identities use zero axioms; 16/56 arithmetic helper lemmas
+  (including `lcmOdd_ge_pow2`) transitively pull `Classical.choice` via
+  stdlib `Nat.instTransOrd`, `Nat.pow_lt_pow_right`, or `Classical.byContradiction`.
 
   Main original theorems formalized from scratch:
     1. **Constructive Nair / Chebyshev Odd-LCM Lower Bound (`lcmOdd_ge_pow2`)**:
@@ -641,8 +644,9 @@ theorem lcmUpTo_dvd_pow2_mul_lcmOdd (n : Nat) :
       exact Nat.mul_dvd_mul hd1 hd2
   exact hgen n (Nat.le_refl n)
 
-/-- **CONSTRUCTIVE ODD-LCM LOWER BOUND (`lcmOdd_ge_pow2`)**:
-    for ALL `m : Nat`, `2^m ≤ binom (2*m) m ≤ lcmOdd (2*m + 1)` (zero Mathlib, zero `Classical.choice`)! -/
+/-- **ODD-LCM LOWER BOUND (`lcmOdd_ge_pow2`)**:
+    for ALL `m : Nat`, `2^m ≤ binom (2*m) m ≤ lcmOdd (2*m + 1)` (zero Mathlib;
+    axioms `[propext, Classical.choice, Quot.sound]` via stdlib `Nat` lemmas). -/
 theorem lcmOdd_ge_pow2 (m : Nat) : 2 ^ m ≤ lcmOdd (2 * m + 1) := by
   have h1 := central_binom_mul_le_lcmUpTo m
   have h2 := lcmUpTo_dvd_pow2_mul_lcmOdd (2 * m + 1)

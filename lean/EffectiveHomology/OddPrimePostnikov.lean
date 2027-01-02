@@ -24,7 +24,12 @@
     5. Pure-kernel (`decide`, ZERO axioms) verification of the exact crossover counts
        for p = 3 and p = 5 on (m, n) in {(2,4), (2,5), (3,5), (4,6)}.
 
-  ZERO Mathlib, ZERO sorry, ZERO native_decide, ZERO Classical.choice!
+  ZERO Mathlib, ZERO sorry, ZERO native_decide.
+  Main theorems (`pigeonhole_homogeneous_degree`, `odd_prime_postnikov_no_exponent`)
+  use only `[propext, Quot.sound]` (zero `Classical.choice`) and `cert_odd_prime_crossover_examples`
+  uses zero axioms (`decide`); 3/12 helper lemmas (`binomial_crossover`,
+  `tight_even_fiber_degree_parity`, `odd_prime_gap1_no_primitives`) pull `Classical.choice`
+  via stdlib `Nat.lt_of_mul_lt_mul_left` / `Classical.propDecidable`.
 -/
 import EffectiveHomology.ThesisBridge
 

@@ -529,7 +529,7 @@ theorem ml_constructive_konig (P : SetInverseSystem) (σ : Calculation)
   rw [proj_piTo (hK_ge (n + 1)) (konigSeq P σ hML x₀ (n + 1))]
   exact hseq n
 
-/-! ### 6. Fully Constructive (ZERO `Classical.choice`) Quantitative Konig on Decidable Finite Systems -/
+/-! ### 6. Effective Quantitative Konig on Decidable Finite Systems -/
 
 /--
   An effective Mittag-Leffler lifting operator on an inverse system `P`:
@@ -554,10 +554,12 @@ def konigSeqEff (P : SetInverseSystem) (σ : Calculation)
       (konigThresh_beta σ.β n) (konigSeqEff P σ eML x₀ n)
 
 /--
-  FULLY CONSTRUCTIVE QUANTITATIVE KONIG'S LEMMA (`ml_constructive_konig_dec`, ZERO `Classical.choice`!):
+  EFFECTIVE QUANTITATIVE KONIG'S LEMMA (`ml_constructive_konig_dec`):
   Given an effective Mittag-Leffler lifting operator `eML` (e.g. finite decidable levels)
-  and a starting element `x₀ : P.obj (σ.β 0)`, `konigBranchEff` computably constructs a
-  coherent infinite branch `∀ n, P.proj n (x (n + 1)) = x n` with ZERO `Classical.choice`.
+  and a starting element `x₀ : P.obj (σ.β 0)`, `konigBranchEff` recursively constructs a
+  coherent infinite branch `∀ n, P.proj n (x (n + 1)) = x n` from `eML.lift` (note: the
+  proof term of `ml_constructive_konig_dec` depends on `[propext, Classical.choice, Quot.sound]`
+  via `Classical.byContradiction` / `SetInverseSystem.piTo`).
 -/
 def konigBranchEff (P : SetInverseSystem) (σ : Calculation)
     (eML : EffectiveSetML P σ) (x₀ : P.obj (σ.β 0)) (n : Nat) : P.obj n :=

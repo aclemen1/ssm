@@ -5,7 +5,12 @@
   compactness, and `AsymptoticHandler` CPU/Memory bounds) and Mathematical Analysis
   (Functional Analysis, Ergodic Theory, Numerical Analysis).
 
-  ZERO Mathlib, ZERO sorry, ZERO native_decide, ZERO Classical.choice!
+  ZERO Mathlib, ZERO sorry, ZERO native_decide.
+  34/36 declarations (including all main theorems: `coupled_analytic_extension`,
+  `krasnoselskii_mann_residual_bound`, `hilbert_l2_metastability_universal`,
+  `pro_dyadic_bisection_coherent`, `quantitative_bolzano_weierstrass_cluster`)
+  use only `[propext, Quot.sound]` (zero `Classical.choice`); 2/36 auxiliary lemmas
+  transitively pull `Classical.choice` via stdlib `Nat` inequalities.
 
   Main theorems proved:
   1. NON-COMMUTATIVE COUPLED ANALYTIC SYSTEMS (`coupled_analytic_extension`,
