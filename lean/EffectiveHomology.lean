@@ -26,6 +26,7 @@ import EffectiveHomology.OperadicHTT
 import EffectiveHomology.ComplexityHandler
 import EffectiveHomology.AsymptoticHandler
 import EffectiveHomology.CutShortcut
+import EffectiveHomology.InsightHandler
 import EffectiveHomology.ProofProseHandler
 import EffectiveHomology.EilenbergZilber
 import EffectiveHomology.UniversalCore

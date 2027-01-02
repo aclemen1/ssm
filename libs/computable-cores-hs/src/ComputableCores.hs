@@ -93,6 +93,17 @@ module ComputableCores
   , emptyCuts
   , withCuts
   , differentialShortcutAudit
+    -- * Layer IId: Human-Scale Intelligibility & Complexity Anatomy Handler (h_insight)
+  , ZoomLevel (..)
+  , zoomRank
+  , ComplexityKind (..)
+  , InsightEvent (..)
+  , ComplexityAnatomy (..)
+  , caZero
+  , caSeq
+  , filterZoom
+  , InsightM (..)
+  , withInsight
     -- * Cross-domain primitives: Quantitative McKinsey & TDA Persistence Barcodes
   , McKinseyDecision (..)
   , mckinseyDecide
@@ -686,6 +697,72 @@ differentialShortcutAudit hAb lib prog =
                    && (rcCpuOps cCut <= rcCpuOps cAb)
                    && (rcPeakMem cCut <= rcPeakMem cAb)
   in (vAb, vCut, cAb, trace, ok)
+
+-- ---------------------------------------------------------------------------
+-- 3d. Layer IId: Human-Scale Intelligibility & Complexity Anatomy (h_insight)
+-- ---------------------------------------------------------------------------
+
+data ZoomLevel = ZoomBlackboard | ZoomLemmas | ZoomFullCert
+  deriving (Eq, Ord, Show)
+
+zoomRank :: ZoomLevel -> Int
+zoomRank ZoomBlackboard = 1
+zoomRank ZoomLemmas     = 2
+zoomRank ZoomFullCert   = 3
+
+data ComplexityKind = InherentObstacle | TheoremCut | CertifiedLeaf
+  deriving (Eq, Show)
+
+data InsightEvent = InsightEvent
+  { ieZoom   :: !ZoomLevel
+  , ieKind   :: !ComplexityKind
+  , ieLabel  :: !String
+  , ieAbCpu  :: !Int
+  , ieCutCpu :: !Int
+  , ieTrust  :: !TrustLevel
+  } deriving (Eq, Show)
+
+data ComplexityAnatomy = ComplexityAnatomy
+  { caAbCost    :: !ResourceCost
+  , caCutCost   :: !ResourceCost
+  , caCutCount  :: !Int
+  , caLeafCount :: !Int
+  , caEvents    :: ![InsightEvent]
+  } deriving (Eq, Show)
+
+caZero :: ComplexityAnatomy
+caZero = ComplexityAnatomy rcZero rcZero 0 0 []
+
+caSeq :: ComplexityAnatomy -> ComplexityAnatomy -> ComplexityAnatomy
+caSeq a b = ComplexityAnatomy
+  { caAbCost    = rcSeq (caAbCost a) (caAbCost b)
+  , caCutCost   = rcSeq (caCutCost a) (caCutCost b)
+  , caCutCount  = caCutCount a + caCutCount b
+  , caLeafCount = caLeafCount a + caLeafCount b
+  , caEvents    = caEvents a ++ caEvents b
+  }
+
+filterZoom :: ZoomLevel -> [InsightEvent] -> [InsightEvent]
+filterZoom maxZ = filter (\e -> zoomRank (ieZoom e) <= zoomRank maxZ)
+
+newtype InsightM a = InsightM { runInsightM :: (a, ComplexityAnatomy) }
+instance Functor InsightM where fmap f (InsightM (a, t)) = InsightM (f a, t)
+instance Applicative InsightM where
+  pure a = InsightM (a, caZero)
+  InsightM (f, t1) <*> InsightM (a, t2) = InsightM (f a, caSeq t1 t2)
+instance Monad InsightM where
+  InsightM (a, t1) >>= k = let InsightM (b, t2) = k a in InsightM (b, caSeq t1 t2)
+
+withInsight :: (forall r. op r -> ResourceM r) -> CutLibrary op -> (forall r. op r -> InsightM r)
+withInsight hAb lib op =
+  let (vAb, cAb) = runResourceM (hAb op)
+  in case lib op of
+       Nothing ->
+         InsightM (vAb, ComplexityAnatomy cAb cAb 0 1
+           [InsightEvent ZoomFullCert CertifiedLeaf "ab_initio_leaf" (rcCpuOps cAb) (rcCpuOps cAb) TrustAbInitio])
+       Just (vCut, cCut, tag) ->
+         InsightM (vCut, ComplexityAnatomy cAb cCut 1 0
+           [InsightEvent ZoomBlackboard TheoremCut (ctName tag) (rcCpuOps cAb) (rcCpuOps cCut) (ctLevel tag)])
 
 -- ---------------------------------------------------------------------------
 -- 4. Quantitative McKinsey Decision Engine & TDA Persistence Barcode Witness

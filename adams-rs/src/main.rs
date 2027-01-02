@@ -1814,6 +1814,88 @@ fn run_massey(max_stem: usize, max_s: usize) {
     println!("[MASSEY + d_2 TOTAL TIME: {:.2}s]", t0.elapsed().as_secs_f64());
 }
 
+/// Parallel Ripser-bitset single-bidegree probe for Conjecture 3:
+/// Runs S^3..S^7 at (10,46)->(11,45) AND S^3/S^4/S^5 high-stem d_3^tau/d_4^tau targets in parallel!
+fn run_d3_probe(num_threads: usize) {
+    let t0 = Instant::now();
+    let tbl = Tables::new(56);
+    eprintln!("=== Conjecture 3: Parallel Ripser-Bitset d_3^tau Cascade & d_4^tau Probe (threads={}) ===", num_threads);
+
+    // 1. Exact birth/death of (s=10,k=46)->(s=11,k=45) across S^3..S^7 in parallel!
+    let target_45_expected = Mono::from_slice(&[2, 3, 4, 7, 3, 3, 5, 9, 3, 3, 3]);
+    let jobs: Vec<(&str, usize, usize, usize)> = vec![
+        ("cascade-45", 3, 10, 46),
+        ("cascade-45", 4, 10, 46),
+        ("cascade-45", 5, 10, 46),
+        ("cascade-45", 6, 10, 46),
+        ("cascade-45", 7, 10, 46),
+        // Targeted S^3 high-stem d_3^tau / d_4^tau hunt (fast: ~25s each on S^3!)
+        ("hunt-S3", 3, 10, 47),
+        ("hunt-S3", 3, 10, 48),
+        ("hunt-S3", 3, 10, 49),
+        ("hunt-S3", 3, 10, 50),
+        ("hunt-S3", 3, 10, 51),
+        ("hunt-S3", 3, 10, 52),
+        // Targeted S^5 stem 47..48 (looking for d_3^tau / d_4^tau at s=10->11!)
+        ("hunt-S5", 5, 10, 47),
+        ("hunt-S5", 5, 10, 48),
+    ];
+
+    let cursor = AtomicUsize::new(0);
+    let n_workers = num_threads.clamp(1, 6); // cap at 6 threads so RAM stays < 10 GiB
+    thread::scope(|scope| {
+        for _ in 0..n_workers {
+            scope.spawn(|| {
+                let mut stack = Vec::new();
+                let mut diff_out = Vec::new();
+                loop {
+                    let idx = cursor.fetch_add(1, Ordering::Relaxed);
+                    if idx >= jobs.len() { break; }
+                    let (tag, n_bound, s_src, k_src) = jobs[idx];
+                    let tj = Instant::now();
+                    let mut bas = admissible_basis(n_bound, s_src, k_src);
+                    bas.sort_unstable_by_key(|m| (Reverse(m.weight()), *m));
+                    let mut tgt = admissible_basis(n_bound, s_src + 1, k_src - 1);
+                    tgt.sort_unstable_by_key(|m| (Reverse(m.weight()), *m));
+                    let widx = WeightIndex::build(&tgt);
+                    let pairs = reduce_filtered_streaming(bas.len(), tgt.len(), |c_idx, col_buf| {
+                        tbl.diff_leibniz(&bas[c_idx], false, &mut stack, &mut diff_out);
+                        for &(_, m2) in &diff_out {
+                            col_buf.push(widx.find(&tgt, &m2) as u32);
+                        }
+                    });
+                    let mut d2 = 0usize;
+                    let mut hi_lines = Vec::new();
+                    let mut killer_msg = String::new();
+                    for (c, r) in pairs {
+                        let ms = bas[c as usize];
+                        let mt = tgt[r as usize];
+                        let ws = ms.weight();
+                        let wt = mt.weight();
+                        if k_src == 46 && mt == target_45_expected {
+                            killer_msg = format!(" | tgt45 {} (w={}) killed by {}@S^{} (w={}, r=d_{}^tau)",
+                                mt.fmt_str(), wt, ms.fmt_str(), ms.first_sphere(), ws, wt - ws);
+                        }
+                        if wt == ws + 2 {
+                            d2 += 1;
+                        } else if wt >= ws + 3 {
+                            hi_lines.push(format!("    [HIT d_{}^tau] S^{} ({},{},w={})->({},{},w={}) src={} tgt={}",
+                                wt - ws, n_bound, s_src, k_src, ws, s_src + 1, k_src - 1, wt, ms.fmt_str(), mt.fmt_str()));
+                        }
+                    }
+                    eprintln!("  [{}] S^{} ({},{})->({},{}) ({}x{}): d2={}, d>=3={} ({:.1}s){}",
+                        tag, n_bound, s_src, k_src, s_src + 1, k_src - 1,
+                        bas.len(), tgt.len(), d2, hi_lines.len(), tj.elapsed().as_secs_f64(), killer_msg);
+                    for l in hi_lines {
+                        eprintln!("{}", l);
+                    }
+                }
+            });
+        }
+    });
+    eprintln!("[PARALLEL D3-PROBE DONE in {:.1}s]", t0.elapsed().as_secs_f64());
+}
+
 fn main() {
     let raw_args: Vec<String> = env::args().collect();
     let mut num_threads: usize = 6;
@@ -1872,6 +1954,9 @@ fn main() {
         }
         Some("tau2-inspect") => {
             tau2_inspect::run_tau2_inspect();
+        }
+        Some("d3-probe") => {
+            run_d3_probe(num_threads);
         }
         Some("steenrod-d2") => {
             let max_stem: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(32);

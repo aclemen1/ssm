@@ -660,6 +660,68 @@ pub mod shortcuts {
     }
 }
 
+/// Layer IId: Human-Scale Intelligibility & Complexity Anatomy Handler (`h_insight`).
+pub mod insight {
+    use crate::asymptotic::ResourceCost;
+    use crate::shortcuts::TrustLevel;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+    pub enum ZoomLevel {
+        Blackboard = 1,
+        Lemmas = 2,
+        FullCert = 3,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum ComplexityKind {
+        InherentObstacle,
+        TheoremCut,
+        CertifiedLeaf,
+    }
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct InsightEvent {
+        pub zoom: ZoomLevel,
+        pub kind: ComplexityKind,
+        pub label: String,
+        pub ab_cpu: u64,
+        pub cut_cpu: u64,
+        pub trust: TrustLevel,
+    }
+
+    #[derive(Clone, Debug, Default, PartialEq, Eq)]
+    pub struct ComplexityAnatomy {
+        pub ab_cost: ResourceCost,
+        pub cut_cost: ResourceCost,
+        pub cut_count: usize,
+        pub leaf_count: usize,
+        pub events: Vec<InsightEvent>,
+    }
+
+    impl ComplexityAnatomy {
+        pub fn seq(mut self, mut other: Self) -> Self {
+            self.ab_cost = self.ab_cost.seq(other.ab_cost);
+            self.cut_cost = self.cut_cost.seq(other.cut_cost);
+            self.cut_count += other.cut_count;
+            self.leaf_count += other.leaf_count;
+            self.events.append(&mut other.events);
+            self
+        }
+
+        pub fn filter_zoom(&self, max_zoom: ZoomLevel) -> Vec<&InsightEvent> {
+            self.events.iter().filter(|e| e.zoom <= max_zoom).collect()
+        }
+
+        pub fn compression_ratio(&self) -> f64 {
+            if self.cut_cost.cpu_ops == 0 {
+                1.0
+            } else {
+                (self.ab_cost.cpu_ops as f64) / (self.cut_cost.cpu_ops as f64)
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::asymptotic::{AsympProfile, GrowthClass, ResourceCost};
@@ -801,5 +863,46 @@ mod tests {
         let tex = p.doc.render_latex("Test", "Statement.", "Done.");
         assert!(tex.contains("\\begin{proof}"));
         assert!(tex.contains("cartan\\_d0\\_8"));
+    }
+
+    #[test]
+    fn test_insight_zoom_monotonicity_and_leaf_separation() {
+        use crate::asymptotic::ResourceCost;
+        use crate::insight::{ComplexityAnatomy, ComplexityKind, InsightEvent, ZoomLevel};
+        use crate::shortcuts::TrustLevel;
+
+        let cut = ComplexityAnatomy {
+            ab_cost: ResourceCost { cpu_ops: 1024, peak_mem: 512 },
+            cut_cost: ResourceCost { cpu_ops: 18, peak_mem: 18 },
+            cut_count: 1,
+            leaf_count: 0,
+            events: vec![InsightEvent {
+                zoom: ZoomLevel::Blackboard,
+                kind: ComplexityKind::TheoremCut,
+                label: "Cartan1954".into(),
+                ab_cpu: 1024,
+                cut_cpu: 18,
+                trust: TrustLevel::CitedLit,
+            }],
+        };
+        let leaf = ComplexityAnatomy {
+            ab_cost: ResourceCost { cpu_ops: 5000, peak_mem: 128 },
+            cut_cost: ResourceCost { cpu_ops: 5000, peak_mem: 128 },
+            cut_count: 0,
+            leaf_count: 1,
+            events: vec![InsightEvent {
+                zoom: ZoomLevel::FullCert,
+                kind: ComplexityKind::CertifiedLeaf,
+                label: "snf_decide_leaf".into(),
+                ab_cpu: 5000,
+                cut_cpu: 5000,
+                trust: TrustLevel::AbInitio,
+            }],
+        };
+        let tot = cut.seq(leaf);
+        assert_eq!(tot.filter_zoom(ZoomLevel::Blackboard).len(), tot.cut_count);
+        assert_eq!(tot.filter_zoom(ZoomLevel::FullCert).len(), 2);
+        assert!(tot.cut_cost.cpu_ops <= tot.ab_cost.cpu_ops);
+        assert!(tot.compression_ratio() > 1.1);
     }
 }
