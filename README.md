@@ -185,7 +185,7 @@ lake build
 ```
 *(Tip for cold builds from scratch: compile the four heavy sphere witnesses `EndToEndS2`, `EndToEndS3`, `EndToEndS4`, `EndToEndS5` one at a time via `lake build EffectiveHomology.Certificates.EndToEndS<n>` before running `lake build`, to avoid peak parallel RAM spikes.)*
 
-All **16 core theory modules** (`ComputableCores`, 42 jobs) and **94 client/certificate modules** (`EffectiveHomology`) — **110 modules total, 227 Lake jobs** — compile with **0 errors, 0 warnings, 0 `sorry`, and 0 `native_decide`**.
+All **16 core theory modules** (`ComputableCores`, 42 jobs) and **95 client/certificate modules** (`EffectiveHomology`, including `OddPrimeHSpaces.lean` for the all-primes $H$-space classification and tight $p$-admissible count) — **111 modules total, 229 Lake jobs** — compile with **0 errors, 0 warnings, 0 `sorry`, and 0 `native_decide`**.
 
 ---
 

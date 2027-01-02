@@ -43,6 +43,7 @@ import EffectiveHomology.Analysis.CoupledSplitting
 import EffectiveHomology.UniversalDiscoveries
 import EffectiveHomology.ThesisBridge
 import EffectiveHomology.OddPrimePostnikov
+import EffectiveHomology.OddPrimeHSpaces
 import EffectiveHomology.Certificates.CertUniversalInstances
 import EffectiveHomology.Certificates.CertAutoGrobner
 import EffectiveHomology.Certificates.CertStillman

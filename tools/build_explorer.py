@@ -509,7 +509,7 @@ def parse_monograph(tex_path: Path) -> list[dict[str, Any]]:
         proof_tex = proof_m.group(1).strip() if proof_m else ""
 
         intuit_m = re.search(
-            r"\\noindent\\emph\{Intuition and example\.\}(.*?)(?=\\begin\{remark\}|\\begin\{table\}|\\begin\{figure\}|\Z)",
+            r"\\noindent\\emph\{Intuition and examples?\.\}(.*?)(?=\\begin\{remark\}|\\begin\{table\}|\\begin\{figure\}|\Z)",
             after_chunk,
             re.S,
         )
@@ -568,6 +568,7 @@ CORE_LEAN_ALLOWLIST = [
     "EffectiveHomology/CoreTT.lean",
     "EffectiveHomology/ThesisBridge.lean",
     "EffectiveHomology/OddPrimePostnikov.lean",
+    "EffectiveHomology/OddPrimeHSpaces.lean",
     "EffectiveHomology/VanishingLine.lean",
     "EffectiveHomology/LambdaCert.lean",
     "EffectiveHomology/OddLambdaCert.lean",
@@ -600,21 +601,22 @@ AXIOM_BADGE: dict[str, str] = {
     "CutShortcut.lean": "[propext, Quot.sound] + 0-axiom decide",
     "CoreTT.lean": "[propext, Quot.sound] (0 choice)",
     "ThesisBridge.lean": "[propext, Quot.sound] + 0-axiom decide",
-    "OddPrimePostnikov.lean": "[propext, Quot.sound] + 0-axiom decide",
+    "OddPrimePostnikov.lean": "[propext, Quot.sound] + 0-axiom decide (+3 CC aux.)",
+    "OddPrimeHSpaces.lean": "[propext, Quot.sound] + 0-axiom decide (0 choice)",
     "VanishingLine.lean": "[propext, Quot.sound] (0 choice)",
     "LambdaCert.lean": "0 axioms (pure decide)",
     "OddLambdaCert.lean": "0 axioms (pure decide)",
     "UniversalDiscoveries.lean": "[propext, Quot.sound] (0 choice)",
-    "EffectiveAnalysis.lean": "[propext, Quot.sound] + 0-axiom decide",
+    "EffectiveAnalysis.lean": "[propext, Quot.sound] + 0-axiom decide (+2 CC)",
     "CoupledSplitting.lean": "[propext, Quot.sound] (0 choice)",
-    "ProCryptanalysis.lean": "0 axioms (pure kernel)",
-    "CertM3_4_7.lean": "0 axioms (pure decide)",
-    "CertM5_4_7.lean": "0 axioms (pure decide)",
-    "CertM9_4_7.lean": "0 axioms (pure decide)",
-    "CertCP2m3_5.lean": "0 axioms (pure decide)",
-    "CertStillmanExtremal.lean": "pure decide (Int/Nat.gcd)",
-    "EndToEndS2.lean": "0 axioms (pure decide)",
-    "EndToEndS3.lean": "0 axioms (pure decide)",
+    "ProCryptanalysis.lean": "[propext, Quot.sound] (+CC dec.)",
+    "CertM3_4_7.lean": "pure decide (PE, CC, QS via Int/Nat.gcd)",
+    "CertM5_4_7.lean": "pure decide (PE, CC, QS via Int/Nat.gcd)",
+    "CertM9_4_7.lean": "pure decide (PE, CC, QS via Int/Nat.gcd)",
+    "CertCP2m3_5.lean": "pure decide (PE, CC, QS via Int/Nat.gcd)",
+    "CertStillmanExtremal.lean": "pure decide (PE, CC, QS via Int/Nat.gcd)",
+    "EndToEndS2.lean": "pure decide (PE, CC, QS via Int/Nat.gcd)",
+    "EndToEndS3.lean": "pure decide (PE, CC, QS via Int/Nat.gcd)",
 }
 
 
@@ -1440,7 +1442,7 @@ function renderStats() {
     <div class="stat-card"><div class="stat-val">${DATA.statements.length}</div><div class="stat-lbl">Enonces &amp; preuves extraits du .tex</div></div>
     <div class="stat-card"><div class="stat-val">${nTraces}</div><div class="stat-lbl">Preuves d'homotopie par handlers</div></div>
     <div class="stat-card"><div class="stat-val">${th ? th.analyzed_decls : nDecls}</div><div class="stat-lbl">${th ? `Declarations noyau distillees (${th.modules} modules, 0 _hyg)` : `Modules Lean 4 (${nFiles})`}</div></div>
-    <div class="stat-card"><div class="stat-val">${th ? `${th.zoom_counts["1"]} / ${th.choice_frontiers_count} / ${th.decide_leaves_count}` : "110 / 227"}</div><div class="stat-lbl">${th ? "Zoom 1 · Frontieres choice · Feuilles decide" : "Modules / jobs Lake (0 sorry)"}</div></div>
+    <div class="stat-card"><div class="stat-val">${th ? `${th.zoom_counts["1"]} / ${th.choice_frontiers_count} / ${th.decide_leaves_count}` : "111 / 229"}</div><div class="stat-lbl">${th ? "Zoom 1 · Frontieres choice · Feuilles decide" : "Modules / jobs Lake (0 sorry)"}</div></div>
   `;
 }
 
