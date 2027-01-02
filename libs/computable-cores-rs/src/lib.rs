@@ -720,6 +720,198 @@ pub mod insight {
             }
         }
     }
+
+    /// Hierarchical drill-down proof node emitted by a computation handler (`h_proof_insight`).
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct ProofNode {
+        pub id: String,
+        pub zoom: ZoomLevel,
+        pub kind: ComplexityKind,
+        pub title: String,
+        pub summary: String,
+        pub detail: String,
+        pub ab_cpu: u64,
+        pub cut_cpu: u64,
+        pub peak_mem: u64,
+        pub trust: TrustLevel,
+        pub lean_file: Option<String>,
+        pub lean_symbol: Option<String>,
+        pub children: Vec<ProofNode>,
+    }
+
+    /// Complete certified proof trace emitted by an execution handler.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct ProofTrace {
+        pub id: String,
+        pub title: String,
+        pub domain: String,
+        pub engine: String,
+        pub statement: String,
+        pub result: String,
+        pub elapsed_ms: u64,
+        pub ab_cpu: u64,
+        pub cut_cpu: u64,
+        pub peak_mem: u64,
+        pub lean_cert: Option<String>,
+        pub nodes: Vec<ProofNode>,
+    }
+
+    fn json_escape(s: &str) -> String {
+        let mut out = String::with_capacity(s.len() + 2);
+        out.push('"');
+        for ch in s.chars() {
+            match ch {
+                '"' => out.push_str("\\\""),
+                '\\' => out.push_str("\\\\"),
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                c => out.push(c),
+            }
+        }
+        out.push('"');
+        out
+    }
+
+    fn json_opt(opt: &Option<String>) -> String {
+        match opt {
+            Some(s) => json_escape(s),
+            None => "null".to_string(),
+        }
+    }
+
+    fn trust_str(t: TrustLevel) -> &'static str {
+        match t {
+            TrustLevel::AbInitio => "abInitio",
+            TrustLevel::ProvedLean => "provedLean",
+            TrustLevel::CitedLit => "citedLit",
+        }
+    }
+
+    fn kind_str(k: ComplexityKind) -> &'static str {
+        match k {
+            ComplexityKind::InherentObstacle => "inherentObstacle",
+            ComplexityKind::TheoremCut => "theoremCut",
+            ComplexityKind::CertifiedLeaf => "certifiedLeaf",
+        }
+    }
+
+    impl ProofNode {
+        pub fn filter_zoom(&self, max_zoom: ZoomLevel) -> Option<ProofNode> {
+            if self.zoom > max_zoom {
+                return None;
+            }
+            let children = self
+                .children
+                .iter()
+                .filter_map(|c| c.filter_zoom(max_zoom))
+                .collect();
+            Some(ProofNode {
+                id: self.id.clone(),
+                zoom: self.zoom,
+                kind: self.kind,
+                title: self.title.clone(),
+                summary: self.summary.clone(),
+                detail: self.detail.clone(),
+                ab_cpu: self.ab_cpu,
+                cut_cpu: self.cut_cpu,
+                peak_mem: self.peak_mem,
+                trust: self.trust,
+                lean_file: self.lean_file.clone(),
+                lean_symbol: self.lean_symbol.clone(),
+                children,
+            })
+        }
+
+        pub fn to_json(&self) -> String {
+            let children_json: Vec<String> = self.children.iter().map(|c| c.to_json()).collect();
+            format!(
+                "{{\"id\":{},\"zoom\":{},\"kind\":{},\"title\":{},\"summary\":{},\"detail\":{},\"ab_cpu\":{},\"cut_cpu\":{},\"peak_mem\":{},\"trust\":{},\"lean_file\":{},\"lean_symbol\":{},\"children\":[{}]}}",
+                json_escape(&self.id),
+                self.zoom as u8,
+                json_escape(kind_str(self.kind)),
+                json_escape(&self.title),
+                json_escape(&self.summary),
+                json_escape(&self.detail),
+                self.ab_cpu,
+                self.cut_cpu,
+                self.peak_mem,
+                json_escape(trust_str(self.trust)),
+                json_opt(&self.lean_file),
+                json_opt(&self.lean_symbol),
+                children_json.join(",")
+            )
+        }
+
+        fn render_md(&self, depth: usize, max_zoom: ZoomLevel, out: &mut String) {
+            if self.zoom > max_zoom {
+                return;
+            }
+            let ind = "  ".repeat(depth);
+            let z_tag = match self.zoom {
+                ZoomLevel::Blackboard => "[Zoom 1: Tableau]",
+                ZoomLevel::Lemmas => "[Zoom 2: Lemmes]",
+                ZoomLevel::FullCert => "[Zoom 3: Feuille]",
+            };
+            let lean_ref = match (&self.lean_file, &self.lean_symbol) {
+                (Some(f), Some(s)) => format!(" -> Lean: `{f}::{s}`"),
+                (Some(f), None) => format!(" -> Lean: `{f}`"),
+                _ => String::new(),
+            };
+            out.push_str(&format!("{ind}- {z_tag} **{}** : {}{lean_ref}\n", self.title, self.summary));
+            if !self.detail.is_empty() && max_zoom >= ZoomLevel::Lemmas {
+                out.push_str(&format!("{ind}  > {}\n", self.detail));
+            }
+            for ch in &self.children {
+                ch.render_md(depth + 1, max_zoom, out);
+            }
+        }
+    }
+
+    impl ProofTrace {
+        pub fn render_markdown(&self, max_zoom: ZoomLevel) -> String {
+            let mut out = String::new();
+            out.push_str(&format!("## {} ({})\n\n", self.title, self.engine));
+            out.push_str(&format!("- **Enonce** : {}\n", self.statement));
+            out.push_str(&format!("- **Resultat** : {}\n", self.result));
+            out.push_str(&format!(
+                "- **Ressources** : CPU ab-initio = {}, CPU coupe = {}, pic memoire = {}, temps = {} ms\n",
+                self.ab_cpu, self.cut_cpu, self.peak_mem, self.elapsed_ms
+            ));
+            if let Some(ref f) = self.lean_cert {
+                out.push_str(&format!("- **Certificat Lean 4** : `{f}`\n"));
+            }
+            out.push('\n');
+            for n in &self.nodes {
+                n.render_md(0, max_zoom, &mut out);
+            }
+            out
+        }
+
+        pub fn to_json(&self) -> String {
+            let nodes_json: Vec<String> = self.nodes.iter().map(|n| n.to_json()).collect();
+            format!(
+                "{{\"id\":{},\"title\":{},\"domain\":{},\"engine\":{},\"statement\":{},\"result\":{},\"elapsed_ms\":{},\"ab_cpu\":{},\"cut_cpu\":{},\"peak_mem\":{},\"lean_cert\":{},\"nodes\":[{}]}}",
+                json_escape(&self.id),
+                json_escape(&self.title),
+                json_escape(&self.domain),
+                json_escape(&self.engine),
+                json_escape(&self.statement),
+                json_escape(&self.result),
+                self.elapsed_ms,
+                self.ab_cpu,
+                self.cut_cpu,
+                self.peak_mem,
+                json_opt(&self.lean_cert),
+                nodes_json.join(",")
+            )
+        }
+    }
+
+    pub fn traces_to_json(traces: &[ProofTrace]) -> String {
+        let items: Vec<String> = traces.iter().map(|t| t.to_json()).collect();
+        format!("[\n{}\n]", items.join(",\n"))
+    }
 }
 
 #[cfg(test)]
@@ -904,5 +1096,63 @@ mod tests {
         assert_eq!(tot.filter_zoom(ZoomLevel::FullCert).len(), 2);
         assert!(tot.cut_cost.cpu_ops <= tot.ab_cost.cpu_ops);
         assert!(tot.compression_ratio() > 1.1);
+    }
+
+    #[test]
+    fn test_proof_trace_drilldown_and_json() {
+        use crate::insight::{traces_to_json, ComplexityKind, ProofNode, ProofTrace, ZoomLevel};
+        use crate::shortcuts::TrustLevel;
+
+        let leaf = ProofNode {
+            id: "leaf1".into(),
+            zoom: ZoomLevel::FullCert,
+            kind: ComplexityKind::CertifiedLeaf,
+            title: "SNF matrix reduction".into(),
+            summary: "Exact 12x12 integer SNF yields invariant factor 3.".into(),
+            detail: "pivots=[1,1,3]".into(),
+            ab_cpu: 500,
+            cut_cpu: 500,
+            peak_mem: 64,
+            trust: TrustLevel::AbInitio,
+            lean_file: Some("EffectiveHomology/Certificates/CertM3_4_7.lean".into()),
+            lean_symbol: Some("cert_M3_4_pi7".into()),
+            children: vec![],
+        };
+        let top = ProofNode {
+            id: "step1".into(),
+            zoom: ZoomLevel::Blackboard,
+            kind: ComplexityKind::TheoremCut,
+            title: "Cartan p-local fiber kill".into(),
+            summary: "Kill H_4 = Z/3 using elementary Cartan model K(Z/3, 3).".into(),
+            detail: "Compresses 1024 simplicial ops to 18.".into(),
+            ab_cpu: 1024,
+            cut_cpu: 18,
+            peak_mem: 18,
+            trust: TrustLevel::CitedLit,
+            lean_file: Some("EffectiveHomology/CutShortcut.lean".into()),
+            lean_symbol: Some("cut_introduction_sound".into()),
+            children: vec![leaf],
+        };
+        let trace = ProofTrace {
+            id: "demo".into(),
+            title: "pi_7(M(Z/3,4))_(3)".into(),
+            domain: "Homotopy".into(),
+            engine: "adams-rs".into(),
+            statement: "Compute pi_7(M(Z/3,4))_(3)".into(),
+            result: "Z/3 + Z/3".into(),
+            elapsed_ms: 42,
+            ab_cpu: 1524,
+            cut_cpu: 518,
+            peak_mem: 64,
+            lean_cert: Some("EffectiveHomology/Certificates/CertM3_4_7.lean".into()),
+            nodes: vec![top],
+        };
+        let md_z1 = trace.render_markdown(ZoomLevel::Blackboard);
+        assert!(md_z1.contains("Cartan p-local fiber kill"));
+        assert!(!md_z1.contains("SNF matrix reduction"));
+        let md_z3 = trace.render_markdown(ZoomLevel::FullCert);
+        assert!(md_z3.contains("SNF matrix reduction"));
+        let js = traces_to_json(&[trace]);
+        assert!(js.contains("\"cert_M3_4_pi7\""));
     }
 }

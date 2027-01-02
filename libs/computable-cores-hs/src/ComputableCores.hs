@@ -104,6 +104,15 @@ module ComputableCores
   , filterZoom
   , InsightM (..)
   , withInsight
+    -- * Layer IIe: Human-Readable Drill-Down Proof Trees & JSON Export (h_proof_insight)
+  , ProofNode (..)
+  , ProofTrace (..)
+  , ProofInsightM (..)
+  , emitProofNode
+  , filterProofNodes
+  , renderProofTraceMd
+  , proofTraceToJson
+  , proofTracesToJson
     -- * Cross-domain primitives: Quantitative McKinsey & TDA Persistence Barcodes
   , McKinseyDecision (..)
   , mckinseyDecide
@@ -111,7 +120,7 @@ module ComputableCores
   , barcodeDialecticaWitness
   ) where
 
-import Data.List (nub)
+import Data.List (intercalate, nub)
 
 -- ---------------------------------------------------------------------------
 -- 1. Layer I: Core foundation — (C, |>, bot) & Dialectica lenses
@@ -763,6 +772,161 @@ withInsight hAb lib op =
        Just (vCut, cCut, tag) ->
          InsightM (vCut, ComplexityAnatomy cAb cCut 1 0
            [InsightEvent ZoomBlackboard TheoremCut (ctName tag) (rcCpuOps cAb) (rcCpuOps cCut) (ctLevel tag)])
+
+-- ---------------------------------------------------------------------------
+-- 3e. Layer IIe: Human-Readable Drill-Down Proof Trees & JSON Export
+-- ---------------------------------------------------------------------------
+
+data ProofNode = ProofNode
+  { pnId         :: !String
+  , pnZoom       :: !ZoomLevel
+  , pnKind       :: !ComplexityKind
+  , pnTitle      :: !String
+  , pnSummary    :: !String
+  , pnDetail     :: !String
+  , pnAbCpu      :: !Int
+  , pnCutCpu     :: !Int
+  , pnPeakMem    :: !Int
+  , pnTrust      :: !TrustLevel
+  , pnLeanFile   :: !(Maybe String)
+  , pnLeanSymbol :: !(Maybe String)
+  , pnChildren   :: ![ProofNode]
+  } deriving (Eq, Show)
+
+data ProofTrace = ProofTrace
+  { ptId        :: !String
+  , ptTitle     :: !String
+  , ptDomain    :: !String
+  , ptEngine    :: !String
+  , ptStatement :: !String
+  , ptResult    :: !String
+  , ptElapsedMs :: !Int
+  , ptAbCpu     :: !Int
+  , ptCutCpu    :: !Int
+  , ptPeakMem   :: !Int
+  , ptLeanCert  :: !(Maybe String)
+  , ptNodes     :: ![ProofNode]
+  } deriving (Eq, Show)
+
+-- | Writer monad accumulating hierarchical human-readable drill-down proof nodes.
+newtype ProofInsightM a = ProofInsightM { runProofInsightM :: (a, [ProofNode]) }
+
+instance Functor ProofInsightM where
+  fmap f (ProofInsightM (a, ns)) = ProofInsightM (f a, ns)
+
+instance Applicative ProofInsightM where
+  pure a = ProofInsightM (a, [])
+  ProofInsightM (f, n1) <*> ProofInsightM (a, n2) = ProofInsightM (f a, n1 ++ n2)
+
+instance Monad ProofInsightM where
+  ProofInsightM (a, n1) >>= k =
+    let ProofInsightM (b, n2) = k a
+    in ProofInsightM (b, n1 ++ n2)
+
+emitProofNode :: ProofNode -> ProofInsightM ()
+emitProofNode n = ProofInsightM ((), [n])
+
+filterProofNodes :: ZoomLevel -> [ProofNode] -> [ProofNode]
+filterProofNodes maxZ = go
+  where
+    go [] = []
+    go (n:ns)
+      | zoomRank (pnZoom n) <= zoomRank maxZ =
+          n { pnChildren = go (pnChildren n) } : go ns
+      | otherwise = go ns
+
+renderProofTraceMd :: ZoomLevel -> ProofTrace -> String
+renderProofTraceMd maxZ tr = unlines $
+  [ "## " ++ ptTitle tr ++ " (" ++ ptEngine tr ++ ")"
+  , ""
+  , "- **Enonce** : " ++ ptStatement tr
+  , "- **Resultat** : " ++ ptResult tr
+  , "- **Ressources** : CPU ab-initio = " ++ show (ptAbCpu tr)
+      ++ ", CPU coupe = " ++ show (ptCutCpu tr)
+      ++ ", pic memoire = " ++ show (ptPeakMem tr)
+      ++ ", temps = " ++ show (ptElapsedMs tr) ++ " ms"
+  ]
+  ++ maybe [] (\f -> ["- **Certificat Lean 4** : `" ++ f ++ "`"]) (ptLeanCert tr)
+  ++ [""]
+  ++ concatMap (renderNode 0) (filterProofNodes maxZ (ptNodes tr))
+  where
+    renderNode depth n =
+      let ind = replicate (depth * 2) ' '
+          zTag = case pnZoom n of
+                   ZoomBlackboard -> "[Zoom 1: Tableau]"
+                   ZoomLemmas     -> "[Zoom 2: Lemmes]"
+                   ZoomFullCert   -> "[Zoom 3: Feuille]"
+          leanRef = case (pnLeanFile n, pnLeanSymbol n) of
+                      (Just f, Just s) -> " -> Lean: `" ++ f ++ "::" ++ s ++ "`"
+                      (Just f, Nothing) -> " -> Lean: `" ++ f ++ "`"
+                      _ -> ""
+          header = ind ++ "- " ++ zTag ++ " **" ++ pnTitle n ++ "** : " ++ pnSummary n ++ leanRef
+          detLine = if null (pnDetail n) || zoomRank maxZ < 2
+                    then []
+                    else [ind ++ "  > " ++ pnDetail n]
+      in header : detLine ++ concatMap (renderNode (depth + 1)) (pnChildren n)
+
+jsonEscape :: String -> String
+jsonEscape s = "\"" ++ concatMap esc s ++ "\""
+  where
+    esc '"'  = "\\\""
+    esc '\\' = "\\\\"
+    esc '\n' = "\\n"
+    esc '\r' = "\\r"
+    esc '\t' = "\\t"
+    esc c    = [c]
+
+jsonMaybeStr :: Maybe String -> String
+jsonMaybeStr Nothing  = "null"
+jsonMaybeStr (Just s) = jsonEscape s
+
+trustStr :: TrustLevel -> String
+trustStr TrustAbInitio  = "abInitio"
+trustStr TrustProvedLean = "provedLean"
+trustStr TrustCitedLit  = "citedLit"
+
+kindStr :: ComplexityKind -> String
+kindStr InherentObstacle = "inherentObstacle"
+kindStr TheoremCut       = "theoremCut"
+kindStr CertifiedLeaf    = "certifiedLeaf"
+
+proofNodeToJson :: ProofNode -> String
+proofNodeToJson n =
+  "{"
+  ++ "\"id\":" ++ jsonEscape (pnId n)
+  ++ ",\"zoom\":" ++ show (zoomRank (pnZoom n))
+  ++ ",\"kind\":" ++ jsonEscape (kindStr (pnKind n))
+  ++ ",\"title\":" ++ jsonEscape (pnTitle n)
+  ++ ",\"summary\":" ++ jsonEscape (pnSummary n)
+  ++ ",\"detail\":" ++ jsonEscape (pnDetail n)
+  ++ ",\"ab_cpu\":" ++ show (pnAbCpu n)
+  ++ ",\"cut_cpu\":" ++ show (pnCutCpu n)
+  ++ ",\"peak_mem\":" ++ show (pnPeakMem n)
+  ++ ",\"trust\":" ++ jsonEscape (trustStr (pnTrust n))
+  ++ ",\"lean_file\":" ++ jsonMaybeStr (pnLeanFile n)
+  ++ ",\"lean_symbol\":" ++ jsonMaybeStr (pnLeanSymbol n)
+  ++ ",\"children\":[" ++ intercalate "," (map proofNodeToJson (pnChildren n)) ++ "]"
+  ++ "}"
+
+proofTraceToJson :: ProofTrace -> String
+proofTraceToJson tr =
+  "{"
+  ++ "\"id\":" ++ jsonEscape (ptId tr)
+  ++ ",\"title\":" ++ jsonEscape (ptTitle tr)
+  ++ ",\"domain\":" ++ jsonEscape (ptDomain tr)
+  ++ ",\"engine\":" ++ jsonEscape (ptEngine tr)
+  ++ ",\"statement\":" ++ jsonEscape (ptStatement tr)
+  ++ ",\"result\":" ++ jsonEscape (ptResult tr)
+  ++ ",\"elapsed_ms\":" ++ show (ptElapsedMs tr)
+  ++ ",\"ab_cpu\":" ++ show (ptAbCpu tr)
+  ++ ",\"cut_cpu\":" ++ show (ptCutCpu tr)
+  ++ ",\"peak_mem\":" ++ show (ptPeakMem tr)
+  ++ ",\"lean_cert\":" ++ jsonMaybeStr (ptLeanCert tr)
+  ++ ",\"nodes\":[" ++ intercalate "," (map proofNodeToJson (ptNodes tr)) ++ "]"
+  ++ "}"
+
+proofTracesToJson :: [ProofTrace] -> String
+proofTracesToJson trs = "[" ++ intercalate ",\n" (map proofTraceToJson trs) ++ "]"
 
 -- ---------------------------------------------------------------------------
 -- 4. Quantitative McKinsey Decision Engine & TDA Persistence Barcode Witness

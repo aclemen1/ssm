@@ -18,6 +18,7 @@ import SSM.LambdaAlgebra
 import SSM.MonadStack
 import SSM.MotivicLambda
 import SSM.Postnikov
+import SSM.ProofHandler (runProofTraces)
 import SSM.QuillenPlus
 import SSM.SNF
 import SSM.Simplicial
@@ -417,6 +418,10 @@ main = do
       runGemmProseSuite
     ["specseq-dsl"] ->
       runSpecSeqDSLDemo
+    ["proof-traces", outJson] ->
+      runProofTraces outJson Nothing
+    ["proof-traces", outJson, outMd] ->
+      runProofTraces outJson (Just outMd)
     ["thesis-bridge"] -> do
       putStrLn "======================================================================"
       putStrLn "BRIDGE TO ALAIN CLEMENT'S 2002 PHD THESIS (Appendix C & Odd Primes)"

@@ -20,6 +20,7 @@ mod minres_p3;
 mod monad_campaign;
 mod spt_bordism;
 mod odd_lambda;
+mod proof_handler;
 mod steenrod_ext;
 mod tau2_inspect;
 mod unstable_d2;
@@ -1957,6 +1958,11 @@ fn main() {
         }
         Some("d3-probe") => {
             run_d3_probe(num_threads);
+        }
+        Some("proof-traces") => {
+            let out_json = args.get(2).map(|s| s.as_str()).unwrap_or("adams_proof_traces.json");
+            let out_md = args.get(3).map(|s| s.as_str());
+            proof_handler::run_proof_traces(out_json, out_md);
         }
         Some("steenrod-d2") => {
             let max_stem: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(32);

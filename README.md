@@ -163,6 +163,20 @@ cargo build --release
 ./target/release/adams-rs minres  7 620 56 3,5,7      # Minimal U_7-resolution past Toda 1966 (k=585) (0.55 s on S^3)
 ```
 
+### Auto-generated multi-zoom HTML explorer & human-readable homotopy proof handlers
+```bash
+# 1. Emit live multi-zoom homotopy proofs + JSON traces from SSM-Haskell & adams-rs
+cabal run ssm -- proof-traces tools/ssm_proof_traces.json tools/ssm_proof_traces.md
+./adams-rs/target/release/adams-rs proof-traces tools/adams_proof_traces.json tools/adams_proof_traces.md
+
+# 2. Rebuild the standalone offline HTML portal (clickable theorems, proofs, Lean 4 code, handler drill-down)
+uv run python tools/build_explorer.py \
+  --tex /path/to/computable_cores_monograph.tex \
+  --lean-dir lean \
+  --traces tools/ssm_proof_traces.json tools/adams_proof_traces.json \
+  --out computable_cores_explorer.html
+```
+
 ### Lean 4 formal verification (Lean 4 v4.36.0, zero external dependencies)
 ```bash
 cd lean
@@ -170,7 +184,7 @@ lake build
 ```
 *(Tip for cold builds from scratch: compile the four heavy sphere witnesses `EndToEndS2`, `EndToEndS3`, `EndToEndS4`, `EndToEndS5` one at a time via `lake build EffectiveHomology.Certificates.EndToEndS<n>` before running `lake build`, to avoid peak parallel RAM spikes.)*
 
-All **14 core theory modules**, **7 end-to-end simplicial witnesses**, and **47 SNF certificates** (68 modules total, 140 Lake jobs) compile with **0 errors, 0 warnings, 0 `sorry`, and 0 `native_decide`**.
+All **16 core theory modules** (`ComputableCores`, 42 jobs) and **94 client/certificate modules** (`EffectiveHomology`) — **110 modules total, 227 Lake jobs** — compile with **0 errors, 0 warnings, 0 `sorry`, and 0 `native_decide`**.
 
 ---
 
