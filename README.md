@@ -169,11 +169,12 @@ cargo build --release
 cabal run ssm -- proof-traces tools/ssm_proof_traces.json tools/ssm_proof_traces.md
 ./adams-rs/target/release/adams-rs proof-traces tools/adams_proof_traces.json tools/adams_proof_traces.md
 
-# 2. Rebuild the standalone offline HTML portal (clickable theorems, proofs, Lean 4 code, handler drill-down)
+# 2. Rebuild the standalone offline HTML portal (clickable theorems, proofs, Lean 4 code, handler drill-down & Thurston V3 distillation)
 uv run python tools/build_explorer.py \
   --tex /path/to/computable_cores_monograph.tex \
   --lean-dir lean \
   --traces tools/ssm_proof_traces.json tools/adams_proof_traces.json \
+  --thurston tools/ssm_thurston_distillation.json \
   --out computable_cores_explorer.html
 ```
 

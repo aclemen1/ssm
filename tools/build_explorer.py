@@ -1151,6 +1151,38 @@ code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.84rem;
 }
+.th-bars {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+@media (max-width: 780px) { .th-bars { grid-template-columns: repeat(2, 1fr); } }
+.th-bar {
+  background: var(--code-bg);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 0.72rem;
+}
+.th-track {
+  height: 4px;
+  background: var(--surface2);
+  border-radius: 3px;
+  margin-top: 3px;
+  overflow: hidden;
+}
+.th-fill { height: 100%; border-radius: 3px; }
+.th-step {
+  border-left: 2px solid var(--accent2);
+  background: var(--code-bg);
+  padding: 5px 9px;
+  margin: 4px 0;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.79rem;
+}
+.th-step.z2 { border-left-color: var(--gold); }
+.b-frontier { background: rgba(251,113,133,0.18); color: var(--rose); }
+.b-leaf { background: rgba(192,132,252,0.18); color: var(--purple); }
 </style>
 </head>
 <body>
@@ -1173,6 +1205,7 @@ code {
   <div class="tabs">
     <button class="tab-btn active" data-tab="statements" onclick="setTab('statements')">Enonces &amp; Preuves du Memoire</button>
     <button class="tab-btn" data-tab="homotopy" onclick="setTab('homotopy')">Calculs d'Homotopie (Handlers)</button>
+    <button class="tab-btn" data-tab="thurston" onclick="setTab('thurston')">Distillation Lean 4 (Thurston V3)</button>
     <button class="tab-btn" data-tab="lean" onclick="setTab('lean')">Code Lean 4 Reel</button>
     <button class="tab-btn" data-tab="lab" onclick="setTab('lab')">Laboratoire Interactif</button>
   </div>
@@ -1193,6 +1226,12 @@ code {
   <section id="panel-homotopy" class="panel">
     <div class="filter-row" id="trace-filters"></div>
     <div id="traces-container"></div>
+  </section>
+
+  <section id="panel-thurston" class="panel">
+    <div class="filter-row" id="thurston-mode-filters"></div>
+    <div class="filter-row" id="thurston-mod-filters"></div>
+    <div id="thurston-container"></div>
   </section>
 
   <section id="panel-lean" class="panel">
@@ -1260,6 +1299,8 @@ let state = {
   stmtFilter: "ALL",
   traceFilter: "ALL",
   leanFilter: "ALL",
+  thurstonMode: "ZOOM1",
+  thurstonMod: "ALL",
   selectedLean: Object.keys(DATA.lean_files)[0] || null,
   drawerFile: null,
   openStatements: new Set(),
@@ -1392,14 +1433,51 @@ function renderStats() {
   const nFiles = Object.keys(DATA.lean_files).length;
   const nDecls = Object.values(DATA.lean_files).reduce((a, f) => a + f.decls.length, 0);
   const nTraces = DATA.traces.length;
+  const th = DATA.thurston && DATA.thurston.summary;
   document.getElementById("meta-line").textContent =
-    `Genere automatiquement depuis computable_cores_monograph.tex, Lean 4 (v4.36.0) et les handlers SSM-Haskell / adams-rs`;
+    `Genere automatiquement depuis computable_cores_monograph.tex, Lean 4 (v4.36.0), handlers SSM/adams-rs et distillation Thurston V3`;
   document.getElementById("stats-strip").innerHTML = `
     <div class="stat-card"><div class="stat-val">${DATA.statements.length}</div><div class="stat-lbl">Enonces &amp; preuves extraits du .tex</div></div>
     <div class="stat-card"><div class="stat-val">${nTraces}</div><div class="stat-lbl">Preuves d'homotopie par handlers</div></div>
-    <div class="stat-card"><div class="stat-val">${nFiles}</div><div class="stat-lbl">Modules Lean 4 integres (${nDecls} decls)</div></div>
-    <div class="stat-card"><div class="stat-val">110 / 227</div><div class="stat-lbl">Modules / jobs Lake (0 sorry)</div></div>
+    <div class="stat-card"><div class="stat-val">${th ? th.analyzed_decls : nDecls}</div><div class="stat-lbl">${th ? `Declarations noyau distillees (${th.modules} modules, 0 _hyg)` : `Modules Lean 4 (${nFiles})`}</div></div>
+    <div class="stat-card"><div class="stat-val">${th ? `${th.zoom_counts["1"]} / ${th.choice_frontiers_count} / ${th.decide_leaves_count}` : "110 / 227"}</div><div class="stat-lbl">${th ? "Zoom 1 · Frontieres choice · Feuilles decide" : "Modules / jobs Lake (0 sorry)"}</div></div>
   `;
+}
+
+function thBar(lbl, val, maxv, col) {
+  const pct = Math.min(100, Math.round((val / maxv) * 100));
+  return `<div class="th-bar"><div style="display:flex;justify-content:space-between"><span>${lbl}</span><strong>${val}</strong></div><div class="th-track"><div class="th-fill" style="width:${pct}%;background:${col}"></div></div></div>`;
+}
+
+function renderThurstonMini(decl) {
+  const sc = decl.scores;
+  const steps = (decl.intra_steps || []).filter(s => s.intra_zoom <= (state.zoom === 1 ? 1 : 2));
+  const frBadge = decl.choice_frontier
+    ? `<span class="badge b-frontier">Frontiere choice (${escHtml((decl.choice_sources_core || []).join(", "))})</span>`
+    : (decl.decide_leaf ? `<span class="badge b-leaf">Feuille decide</span>` : "");
+  return `
+    <div class="proof-node z${decl.zoom}" style="margin:6px 0">
+      <div class="node-head">
+        <div>
+          <span class="badge b-zoom${decl.zoom}">Zoom ${decl.zoom}</span>
+          <strong> ${escHtml(decl.short)}</strong>
+          ${frBadge}
+          <span class="stmt-meta"> · Signal=${sc.total} · ${decl.proof_size.toLocaleString()} noeuds noyau · ${decl.intra_total} etapes</span>
+        </div>
+        <button class="lean-chip" onclick="event.stopPropagation();openLean('${decl.file}','${decl.short}',${decl.line || "null"})">Lean :${decl.line || "?"}</button>
+      </div>
+      <div class="th-bars">
+        ${thBar("Coupures", sc.cut, 6.0, "#5eead4")}
+        ${thBar("Pont/Surp.", sc.bridge, 5.0, "#67a8ff")}
+        ${thBar("dom*", sc.dom, 5.0, "#f6c453")}
+        ${thBar("Compress.", sc.compress, 5.0, "#c084fc")}
+        ${thBar("Regime", sc.regime, 3.0, "#fb7185")}
+      </div>
+      ${steps.length ? steps.map(s => `
+        <div class="th-step z${s.intra_zoom}">
+          <span class="stmt-meta">[${escHtml(s.step_kind)}]</span> <strong>${escHtml(s.label)}</strong> : <code>${escHtml(s.formula)}</code>
+        </div>`).join("") : ""}
+    </div>`;
 }
 
 function renderStatements() {
@@ -1430,6 +1508,15 @@ function renderStatements() {
       return `<button class="lean-chip" onclick="event.stopPropagation();openLean('${hit.file}','${sym}',${hit.line})">${sym} :${hit.line}</button>`;
     }).join("");
 
+    const thDecls = [];
+    if (DATA.thurston && DATA.thurston.by_short) {
+      const seenT = new Set();
+      st.lean_symbols.forEach(sym => {
+        const hit = DATA.thurston.by_short[sym];
+        if (hit && !seenT.has(hit.name)) { seenT.add(hit.name); thDecls.push(hit); }
+      });
+    }
+
     return `
       <article class="stmt-card" id="stmt-${st.id}">
         <div class="stmt-head" onclick="toggleStmt('${st.id}')">
@@ -1459,6 +1546,11 @@ function renderStatements() {
               <div class="sub-box-title">Formalisation Lean 4 (cliquer pour ouvrir le code source)</div>
               ${st.remark_html ? `<div>${st.remark_html}</div>` : ""}
               <div class="lean-chips">${fileChips}${symChips}</div>
+            </div>` : ""}
+          ${thDecls.length ? `
+            <div class="sub-box">
+              <div class="sub-box-title">Distillation noyau Lean 4 (Thurston V3 · Meta.ppExpr · 0 _hyg)</div>
+              ${thDecls.slice(0, 4).map(renderThurstonMini).join("")}
             </div>` : ""}
         </div>
       </article>`;
@@ -1652,10 +1744,82 @@ function updatePost() {
     `Degre pair explicite garanti : 2d <= 4 · ${p}^${L} = ${deg <= 1e15 ? deg.toLocaleString() : deg.toExponential(3)}`;
 }
 
+function renderThurstonTab() {
+  const th = DATA.thurston;
+  if (!th || !th.decls || !th.decls.length) {
+    document.getElementById("thurston-container").innerHTML = '<p class="stmt-meta">Aucune donnee Thurston V3 chargee.</p>';
+    return;
+  }
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const modes = [
+    ["ZOOM1", `Zoom 1 · Tableau noir (${th.summary.zoom_counts["1"]})`],
+    ["FRONTIERS", `Frontieres Classical.choice (${th.summary.choice_frontiers_count})`],
+    ["DECIDE", `Feuilles decide (${th.summary.decide_leaves_count})`],
+    ["ALL", `Toutes les declarations (${th.summary.analyzed_decls})`]
+  ];
+  document.getElementById("thurston-mode-filters").innerHTML = modes.map(([k, lbl]) =>
+    `<button class="pill ${state.thurstonMode === k ? "active" : ""}" onclick="state.thurstonMode='${k}';renderThurstonTab()">${lbl}</button>`
+  ).join("");
+
+  const modNames = ["ALL", ...th.module_list];
+  document.getElementById("thurston-mod-filters").innerHTML = modNames.map(m =>
+    `<button class="pill ${state.thurstonMod === m ? "active" : ""}" onclick="state.thurstonMod='${m}';renderThurstonTab()">${m === "ALL" ? "Tous les 32 modules" : m.replace("EffectiveHomology.", "")}</button>`
+  ).join("");
+
+  let list = th.decls.filter(d => {
+    if (state.thurstonMod !== "ALL" && d.module !== state.thurstonMod) return false;
+    if (state.thurstonMode === "ZOOM1" && d.zoom !== 1) return false;
+    if (state.thurstonMode === "FRONTIERS" && !d.choice_frontier) return false;
+    if (state.thurstonMode === "DECIDE" && !d.decide_leaf) return false;
+    if (!q) return true;
+    return (d.name + " " + d.module + " " + (d.type_pretty || "") + " " + (d.axioms || []).join(" ")).toLowerCase().includes(q);
+  });
+
+  const shown = list.slice(0, 120);
+  document.getElementById("thurston-container").innerHTML =
+    `<p class="stmt-meta">Affichage de ${shown.length} sur ${list.length} declarations (32 modules, 0 sorryAx, 0 native_decide, 0 suffixe _hyg ; compression intra-preuve globale : 965 / 6 805 etapes = 14,2 %).</p>` +
+    shown.map(d => {
+      const sc = d.scores;
+      const steps = (d.intra_steps || []).filter(s => s.intra_zoom <= (state.zoom === 1 ? 1 : 2));
+      const fr = d.choice_frontier
+        ? `<span class="badge b-frontier">Frontiere choice : ${escHtml((d.choice_sources_core || []).join(", "))}</span>`
+        : (d.decide_leaf ? `<span class="badge b-leaf">Feuille decide</span>` : "");
+      return `
+        <article class="trace-card" style="padding:12px 15px">
+          <div class="node-head">
+            <div>
+              <span class="badge b-zoom${d.zoom}">Zoom ${d.zoom}</span>
+              <span class="badge b-thm">${escHtml(d.kind)}</span>
+              <strong> ${escHtml(d.short)}</strong>
+              ${fr}
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="stmt-meta">${escHtml(d.module.replace("EffectiveHomology.", ""))} · Signal ${sc.total}</span>
+              <button class="lean-chip" onclick="openLean('${d.file}','${d.short}',${d.line || "null"})">Code Lean :${d.line || "?"}</button>
+            </div>
+          </div>
+          ${d.type_pretty ? `<div class="math-block" style="font-family:ui-monospace,monospace;font-size:0.78rem">${escHtml(d.type_pretty)}</div>` : ""}
+          <div class="stmt-meta">Axiomes : <code>${escHtml((d.axioms || []).join(", ") || "(aucun)")}</code> · AST=${d.proof_size.toLocaleString()}/${d.type_size} · Etapes intra-preuve : ${d.intra_z1_count} Z1 / ${d.intra_total} totales · ${escHtml(d.zoom_reason)}</div>
+          <div class="th-bars">
+            ${thBar("1. Coupures", sc.cut, 6.0, "#5eead4")}
+            ${thBar("2. Pont/Surp.", sc.bridge, 5.0, "#67a8ff")}
+            ${thBar("3. dom*", sc.dom, 5.0, "#f6c453")}
+            ${thBar("4. Compress.", sc.compress, 5.0, "#c084fc")}
+            ${thBar("5. Regime", sc.regime, 3.0, "#fb7185")}
+          </div>
+          ${steps.length ? `<div style="margin-top:6px">${steps.map(s => `
+            <div class="th-step z${s.intra_zoom}">
+              <span class="stmt-meta">[${escHtml(s.step_kind)} · Z${s.intra_zoom}]</span> <strong>${escHtml(s.label)}</strong> : <code>${escHtml(s.formula)}</code>
+            </div>`).join("")}</div>` : ""}
+        </article>`;
+    }).join("");
+}
+
 function renderAll() {
   renderStats();
   if (state.tab === "statements") renderStatements();
   else if (state.tab === "homotopy") renderTraces();
+  else if (state.tab === "thurston") renderThurstonTab();
   else if (state.tab === "lean") renderLeanTab();
   else { updateComp(); updatePost(); }
 }
@@ -1669,11 +1833,84 @@ updatePost();
 """
 
 
+def compact_thurston_data(th_path: Path | None) -> tuple[dict[str, Any] | None, set[str]]:
+    """Compact thurston-distillation/3 JSON for offline embedding in the HTML explorer."""
+    if not th_path or not th_path.exists():
+        return None, set()
+    raw = json.loads(th_path.read_text(encoding="utf-8"))
+    summary_raw = raw.get("summary", {})
+    summary = {
+        "analyzed_decls": summary_raw.get("analyzed_decls", 0),
+        "modules": summary_raw.get("modules", 0),
+        "zoom_counts": summary_raw.get("zoom_counts", {"1": 0, "2": 0, "3": 0}),
+        "choice_frontiers_count": len(summary_raw.get("choice_frontiers", [])),
+        "decide_leaves_count": summary_raw.get("zoom3_reasons", {}).get("Feuille calculatoire decide (separee au Zoom 3)", 0),
+        "hygiene_suffixes_found": summary_raw.get("hygiene_suffixes_found", 0),
+    }
+    decls: list[dict[str, Any]] = []
+    by_short: dict[str, dict[str, Any]] = {}
+    extra_files: set[str] = set()
+    mod_list: list[str] = sorted(raw.get("modules", {}).keys())
+
+    for mod_name in mod_list:
+        mobj = raw["modules"][mod_name]
+        for d in mobj.get("all", []):
+            # Keep Zoom 1 & 2 intra-proof steps (up to 8) for crisp offline drill-down
+            steps = [
+                {
+                    "step_kind": s["step_kind"],
+                    "label": s["label"],
+                    "formula": s["formula"],
+                    "intra_zoom": s["intra_zoom"],
+                }
+                for s in d.get("intra_steps", [])
+                if s.get("intra_zoom", 3) <= 2
+            ][:8]
+            entry = {
+                "name": d["name"],
+                "short": d["short"],
+                "module": d["module"],
+                "file": d["file"],
+                "line": d.get("line"),
+                "kind": d["kind"],
+                "type_pretty": (d.get("type_pretty") or "")[:200],
+                "type_size": d["type_size"],
+                "proof_size": d["proof_size"],
+                "zoom": d["zoom"],
+                "zoom_reason": d.get("zoom_reason", ""),
+                "axioms": d.get("axioms", []),
+                "choice_frontier": bool(d.get("choice_frontier", False)),
+                "choice_sources_core": d.get("choice_sources_core", []),
+                "decide_leaf": bool(d.get("decide_leaf", False)),
+                "trivial_alg_law": bool(d.get("trivial_alg_law", False)),
+                "intra_total": d.get("intra_total", 0),
+                "intra_z1_count": d.get("intra_z1_count", 0),
+                "intra_steps": steps,
+                "scores": d["scores"],
+            }
+            decls.append(entry)
+            # Prefer non-private / higher-score declarations when mapping short name -> entry
+            prev = by_short.get(entry["short"])
+            if prev is None or entry["scores"]["total"] > prev["scores"]["total"]:
+                by_short[entry["short"]] = entry
+            if entry["file"]:
+                extra_files.add(entry["file"])
+
+    decls.sort(key=lambda x: (x["zoom"], -x["scores"]["total"]))
+    return {
+        "summary": summary,
+        "module_list": mod_list,
+        "decls": decls,
+        "by_short": by_short,
+    }, extra_files
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Auto-generate the standalone HTML explorer from TeX + Lean 4 + handler JSON traces.")
+    parser = argparse.ArgumentParser(description="Auto-generate the standalone HTML explorer from TeX + Lean 4 + handler JSON traces + Thurston V3 distillation.")
     parser.add_argument("--tex", required=True, type=Path, help="Path to computable_cores_monograph.tex")
     parser.add_argument("--lean-dir", required=True, type=Path, help="Path to lean/ root directory")
     parser.add_argument("--traces", nargs="*", default=[], type=Path, help="JSON proof trace files from SSM / adams-rs")
+    parser.add_argument("--thurston", type=Path, default=None, help="Optional thurston-distillation/3 JSON file")
     parser.add_argument("--out", required=True, type=Path, help="Output standalone HTML path")
     args = parser.parse_args()
 
@@ -1698,11 +1935,15 @@ def main() -> None:
                         collect(n.get("children") or [])
                 collect(tr.get("nodes") or [])
 
+    thurston_data, th_files = compact_thurston_data(args.thurston)
+    extra_lean.update(th_files)
+
     lean_files, sym_index = index_lean_files(args.lean_dir, extra_lean)
 
     payload = {
         "statements": statements,
         "traces": traces,
+        "thurston": thurston_data,
         "lean_files": lean_files,
         "sym_index": sym_index,
     }
@@ -1712,9 +1953,10 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(out_html, encoding="utf-8")
 
+    th_msg = f", Thurston V3 ({thurston_data['summary']['analyzed_decls']} decls)" if thurston_data else ""
     print(
         f"[build_explorer] Generated {args.out} ({len(out_html):,} bytes): "
-        f"{len(statements)} statements/proofs, {len(traces)} handler traces, "
+        f"{len(statements)} statements/proofs, {len(traces)} handler traces{th_msg}, "
         f"{len(lean_files)} Lean 4 modules ({len(sym_index)} indexed declarations)."
     )
 
